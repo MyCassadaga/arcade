@@ -17,6 +17,9 @@ test(`sealed Two Truths: ${responseCount} respondents, seven players, mobile and
     await host.getByLabel("Prepared game file (.json)").setInputFiles({ name: "sealed-game.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(deck)) });
     await expect(host.getByRole("heading", { name: "Game file sealed" })).toBeVisible();
     for (const page of pages) await expect(page.locator(".two-truths")).not.toContainText("true A");
+    await expect(host.getByText(/Everyone starts this game at 0/)).toBeVisible();
+    await host.screenshot({ path: info.outputPath("sealed-setup-desktop.png"), fullPage: true });
+    await mobile.screenshot({ path: info.outputPath("sealed-setup-mobile.png"), fullPage: true });
     await host.getByRole("button", { name: "Begin blind game" }).click();
     const subjects = new Set<string>();
     for (let round = 1; round <= responseCount; round++) {
@@ -56,7 +59,7 @@ test(`sealed Two Truths: ${responseCount} respondents, seven players, mobile and
     }
     expect(subjects.size).toBe(responseCount);
     await reloadAtHeading(mobile, "Who spotted the lies?");
-    await expect(mobile.locator(".game-scoreboard b")).toHaveText(Array.from({ length: 7 }, () => `${responseCount - 1} pts`).sort((a, b) => Number.parseInt(b) - Number.parseInt(a)));
+    await expect(mobile.locator(".game-scoreboard b")).toHaveText(Array.from({ length: 7 }, (_, i) => `${i < responseCount ? responseCount - 1 : responseCount} pts`).sort((a, b) => Number.parseInt(b) - Number.parseInt(a)));
     await mobile.screenshot({ path: info.outputPath("results-mobile.png"), fullPage: true });
     await host.screenshot({ path: info.outputPath("results-desktop.png"), fullPage: true });
     await host.getByRole("button", { name: "Play again", exact: true }).click();
@@ -123,7 +126,7 @@ for (const count of [1, 3]) {
       }
       await expect(host.getByText("The lie is revealed.")).toBeVisible();
       await host.getByRole("button", { name: "See final standings" }).click();
-      await expect(host.locator(".game-scoreboard b")).toHaveText(Array(count).fill("0 pts"));
+      await expect(host.locator(".game-scoreboard b")).toHaveText(Array.from({ length: count }, (_, i) => i === count - 1 ? "0 pts" : "1 pts"));
     } finally { await Promise.all(contexts.map(context => context.close())); }
   });
 }

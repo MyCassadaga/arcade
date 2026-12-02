@@ -42,13 +42,12 @@ export function handleTwoTruthsCommand(state: TwoTruthsState, command: TwoTruths
     if (connected.length < 1 || connected.length > MAX_PLAYERS || matched.length === 0 || new Set(matched.map(({ player }) => player.id)).size !== matched.length)
       throw new GameRuleError("TOO_FEW_PLAYERS", "Connect 1–12 players, including at least one survey respondent under their prepared-file name.");
     const playerIds = connected.map(p => p.id);
-    const respondents = new Set(matched.map(({ player }) => player.id));
-    const initialScores = Object.fromEntries(playerIds.map(id => [id, respondents.has(id) ? 0 : -1]));
+    const initialScores = Object.fromEntries(playerIds.map(id => [id, 0]));
     const rounds = shuffled(matched.map(({ row, player }) => {
       const options = shuffled([...row.truths.map(text => ({ text, lie: false })), { text: row.lie, lie: true }], random);
       return { subjectPlayerId: player.id, statements: options.map(o => o.text), lieOption: options.findIndex(o => o.lie) };
     }), random);
-    return { state: { ...state, phase: "guessing", phaseNonce: state.phaseNonce + 1, playerIds, rounds, gameScores: initialScores }, scoreDelta: initialScores };
+    return { state: { ...state, phase: "guessing", phaseNonce: state.phaseNonce + 1, playerIds, rounds, gameScores: initialScores } };
   }
   if (command.type === "twoTruths.next") {
     if (state.phase !== "reveal") throw new GameRuleError("INVALID_PHASE", "Reveal this round first.");
