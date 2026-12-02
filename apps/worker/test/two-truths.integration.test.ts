@@ -75,21 +75,22 @@ describe("Two Truths DO import and scoring boundary", () => {
       expect(await client.send(cmd(state, "twoTruths.next"))).toMatchObject({ type: "command.ack" });
     }
     const final = await stored(host); expect(final.game.phase).toBe("gameResults");
-    for (let i = 0; i < sessions.length; i++) expect(final.scores.find(p => p.id === sessions[i]!.playerId)?.score).toBe(4);
+    for (let i = 0; i < sessions.length; i++) expect(final.scores.find(p => p.id === sessions[i]!.playerId)?.score).toBe(i < 5 ? 4 : 5);
   });
 
-  it("skips absent respondents, atomically applies the initial penalty once across retries and eviction", async () => {
+  it("skips absent respondents, preserves room totals at Begin and scores once across retries and eviction", async () => {
     const { host, sessions, clients, client } = await open(false, 3);
     const body = { ...await payload(host), deck: { ...deck, participants: [deck.participants[0]!, deck.participants[1]!, deck.participants[4]!] } };
     expect((await upload(host, body)).status).toBe(200);
+    await runInDurableObject(stubFor(host), (_instance, ctx) => { ctx.storage.sql.exec("UPDATE players SET score = 7"); });
     const initial = (await stored(host)).game;
     const begin = cmd(initial, "twoTruths.begin", "attendance-begin");
     expect(await clients[1]!.send(begin)).toMatchObject({ type: "error", payload: { code: "NOT_HOST" } });
     expect(await client.send(begin)).toMatchObject({ type: "command.ack" });
     const begun = await stored(host);
     expect(begun.game.rounds).toHaveLength(2); expect(begun.game.playerIds).toHaveLength(3);
-    expect(begun.game.gameScores[sessions[2]!.playerId]).toBe(-1);
-    expect(begun.scores.find(p => p.id === sessions[2]!.playerId)?.score).toBe(-1);
+    expect(Object.values(begun.game.gameScores)).toEqual([0, 0, 0]);
+    expect(begun.scores.map(p => p.score)).toEqual([7, 7, 7]);
     expect(await client.send(begin)).toMatchObject({ type: "command.ack" });
     expect(await client.send({ type: "game.command", requestId: begin.requestId, payload: { command: { type: "twoTruths.reveal", gameInstanceId: initial.gameInstanceId, phaseNonce: initial.phaseNonce } } })).toMatchObject({ type: "error", payload: { code: "INVALID_COMMAND" } });
     expect((await stored(host)).scores).toEqual(begun.scores);
@@ -98,13 +99,42 @@ describe("Two Truths DO import and scoring boundary", () => {
     expect(await recovered.send(begin)).toMatchObject({ type: "command.ack" });
     expect((await stored(host)).scores).toEqual(begun.scores);
     const round = begun.game.rounds[0]!;
+    const subjectClient = await connect(sessions.find(session => session.playerId === round.subjectPlayerId)!);
+    expect(await subjectClient.send({ type: "game.command", requestId: crypto.randomUUID(), payload: { command: { type: "twoTruths.submitGuess", gameInstanceId: begun.game.gameInstanceId, phaseNonce: begun.game.phaseNonce, option: round.lieOption } } })).toMatchObject({ type: "error", payload: { code: "PLAYER_NOT_ACTIVE" } });
+    let finalVote: ClientMessage | undefined;
+    let finalVoter: Awaited<ReturnType<typeof connect>> | undefined;
     for (const [i, session] of sessions.entries()) {
       if (session.playerId === round.subjectPlayerId) continue;
       const voter = i === 0 ? recovered : await connect(session);
-      expect(await voter.send({ type: "game.command", requestId: crypto.randomUUID(), payload: { command: { type: "twoTruths.submitGuess", gameInstanceId: begun.game.gameInstanceId, phaseNonce: begun.game.phaseNonce, option: round.lieOption } } })).toMatchObject({ type: "command.ack" });
+      finalVote = { type: "game.command", requestId: crypto.randomUUID(), payload: { command: { type: "twoTruths.submitGuess", gameInstanceId: begun.game.gameInstanceId, phaseNonce: begun.game.phaseNonce, option: round.lieOption } } };
+      finalVoter = voter;
+      expect(await voter.send(finalVote)).toMatchObject({ type: "command.ack" });
     }
     expect((await stored(host)).game.phase).toBe("reveal");
-    expect((await stored(host)).scores.find(p => p.id === sessions[2]!.playerId)?.score).toBe(0);
+    expect((await stored(host)).scores.find(p => p.id === sessions[2]!.playerId)?.score).toBe(8);
+    const scored = await stored(host);
+    expect(await finalVoter!.send(finalVote!)).toMatchObject({ type: "command.ack" });
+    expect((await stored(host)).scores).toEqual(scored.scores);
+  });
+  it("continues persisted negative scores without refunds after eviction", async () => {
+    const { host, client } = await open(false, 3);
+    expect((await upload(host, await payload(host))).status).toBe(200);
+    expect(await client.send(cmd((await stored(host)).game, "twoTruths.begin"))).toMatchObject({ type: "command.ack" });
+    await runInDurableObject(stubFor(host), (_instance, ctx) => {
+      const row = [...ctx.storage.sql.exec("SELECT json_value FROM room_state WHERE key = 'game'")][0] as { json_value: string };
+      const game = JSON.parse(row.json_value) as { state: TwoTruthsState };
+      game.state.gameScores = Object.fromEntries(game.state.playerIds.map(id => [id, -1]));
+      ctx.storage.sql.exec("UPDATE room_state SET json_value = ? WHERE key = 'game'", JSON.stringify(game));
+      ctx.storage.sql.exec("UPDATE players SET score = -1");
+    });
+    await evictDurableObject(stubFor(host));
+    const recovered = await connect(host);
+    const saved = await stored(host);
+    expect(Object.values(saved.game.gameScores)).toEqual([-1, -1, -1]);
+    expect(await recovered.send(cmd(saved.game, "twoTruths.reveal"))).toMatchObject({ type: "command.ack" });
+    const revealed = await stored(host);
+    expect(Object.values(revealed.game.gameScores)).toEqual([-1, -1, -1]);
+    expect(revealed.scores.map(p => p.score)).toEqual([-1, -1, -1]);
   });
   it("rejects zero matching attendees without changing scores or setup", async () => {
     const { host, client } = await open(false, 3);

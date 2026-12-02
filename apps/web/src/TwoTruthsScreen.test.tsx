@@ -21,7 +21,9 @@ describe("Two Truths presentation boundary", () => {
     rerender(<TwoTruthsScreen {...props} game={game} players={players} />);
     expect(screen.getByText(/5 responses loaded/)).toBeVisible();
     expect(screen.getByRole("button", { name: "Begin blind game" })).toBeEnabled();
-    expect(screen.getByText(/Players without a matching response start at −1/)).toBeVisible();
+    expect(screen.getByText(/Everyone starts this game at 0/)).toBeVisible();
+    expect(screen.getByText(/Respondents sit out their own round/)).toBeVisible();
+    expect(document.body.textContent).not.toMatch(/−1|same maximum score/);
     rerender(<TwoTruthsScreen {...props} game={game} players={players.slice(0, 6)} />);
     expect(screen.getByRole("button", { name: "Begin blind game" })).toBeEnabled();
     rerender(<TwoTruthsScreen {...props} game={{ ...game, phase: "reveal", public: { ...game.public, roundNumber: 5, statements: ["Fixture A", "Fixture B", "Fixture C"], lieOption: 1 } }} players={players} />);

@@ -27,7 +27,7 @@ describe("Two Truths sealed engine", () => {
       state = handleTwoTruthsCommand(state, { type: "twoTruths.next", gameInstanceId: instance, phaseNonce: state.phaseNonce }, host, true, players, () => 0).state;
     }
     expect(state.phase).toBe("gameResults");
-    for (const [index, player] of players.entries()) expect(state.gameScores[player.id]).toBe(index < count ? count - 1 : count - 1);
+    for (const [index, player] of players.entries()) expect(state.gameScores[player.id]).toBe(index < count ? count - 1 : count);
   });
   it("rejects empty/eight respondent decks and no connected matches before randomization", () => {
     expect(twoTruthsDeckSchema.safeParse({ ...deck, participants: [] }).success).toBe(false);
@@ -39,15 +39,15 @@ describe("Two Truths sealed engine", () => {
       expect(() => handleTwoTruthsCommand(state, command, host, true, roster, noRandom)).toThrow(/at least one survey respondent/);
     expect(state.playerIds).toEqual([]); expect(state.rounds).toEqual([]); expect(state.gameScores).toEqual({});
   });
-  it.each([1, 2, 6, 8, 12])("freezes %s connected attendees, skips absent responses and applies signed initial scores once", count => {
+  it.each([1, 2, 6, 8, 12])("freezes %s connected attendees, skips absent responses and starts everyone at zero without a room score delta", count => {
     const roster = Array.from({ length: count }, (_, i) => ({ ...players[i % 7]!, id: String(i), displayName: i === 0 ? "  PLAYER 0  " : `Extra ${i}` }));
     const disconnected = { ...players[1]!, connected: false };
     const result = handleTwoTruthsCommand(make(), { type: "twoTruths.begin", gameInstanceId: instance, phaseNonce: 1 }, host, true, [...roster, disconnected], () => 0.5);
     let state = result.state;
     expect(state.playerIds).toEqual(roster.map(p => p.id));
     expect(state.rounds).toHaveLength(1); expect(state.rounds[0]!.subjectPlayerId).toBe("0");
-    expect(result.scoreDelta).toEqual(Object.fromEntries(roster.map((p, i) => [p.id, i === 0 ? 0 : -1])));
-    expect(state.gameScores).toEqual(result.scoreDelta);
+    expect(result.scoreDelta).toBeUndefined();
+    expect(state.gameScores).toEqual(Object.fromEntries(roster.map(p => [p.id, 0])));
     const identity = { gameInstanceId: instance, phaseNonce: state.phaseNonce };
     expect(() => handleTwoTruthsCommand(state, { ...identity, type: "twoTruths.submitGuess", option: 0 }, disconnected.id, false, roster, () => 0)).toThrow();
     for (const player of roster.slice(1)) state = handleTwoTruthsCommand(state, { ...identity, type: "twoTruths.submitGuess", option: state.rounds[0]!.lieOption }, player.id, false, [], () => 0).state;
@@ -55,14 +55,14 @@ describe("Two Truths sealed engine", () => {
       expect(state.phase).toBe("guessing"); expect(getTwoTruthsPublicView(state).eligibleGuessCount).toBe(0);
       state = handleTwoTruthsCommand(state, { ...identity, type: "twoTruths.reveal" }, host, true, [], () => 0).state;
     }
-    expect(state.phase).toBe("reveal"); expect(Object.values(state.gameScores)).toEqual(Array(count).fill(0));
+    expect(state.phase).toBe("reveal"); expect(state.gameScores).toEqual(Object.fromEntries(roster.map((p, i) => [p.id, i === 0 ? 0 : 1])));
     expect(state.playerIds).toEqual(roster.map(p => p.id));
   });
-  it("continues historical active v1 scores without applying a new penalty", () => {
+  it("continues historical active v1 scores without resetting or refunding negative scores", () => {
     let state = begin();
-    state = { ...state, rounds: state.rounds.slice(0, 5), gameScores: Object.fromEntries(state.playerIds.map(id => [id, 3])) };
+    state = { ...state, rounds: state.rounds.slice(0, 5), gameScores: Object.fromEntries(state.playerIds.map(id => [id, -1])) };
     const result = handleTwoTruthsCommand(JSON.parse(JSON.stringify(state)) as TwoTruthsState, { type: "twoTruths.reveal", gameInstanceId: instance, phaseNonce: state.phaseNonce }, host, true, [], () => 0);
-    expect(Object.values(result.state.gameScores)).toEqual(Array(7).fill(3));
+    expect(Object.values(result.state.gameScores)).toEqual(Array(7).fill(-1));
     expect(Object.values(result.scoreDelta!)).toEqual(Array(7).fill(0));
   });
 
