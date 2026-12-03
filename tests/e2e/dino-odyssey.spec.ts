@@ -91,8 +91,7 @@ test("Dino Designer Lab tests forms, building, races and space in a separate sav
   await page
     .getByRole("button", { name: "Return to human", exact: true })
     .click();
-  await page.getByRole("button", { name: "designer", exact: true }).click();
-  await page.getByRole("combobox", { name: "Teleport" }).selectOption("camp");
+  await expect.poll(async () => (await position(page, `${SAVE}:lab`)).y).toBeLessThan(1.2);
   await page.getByRole("button", { name: "build", exact: true }).click();
   await page.getByRole("button", { name: "Place block", exact: true }).click();
   await expect(page.locator(".do-panel")).toContainText("1/96 placed");
