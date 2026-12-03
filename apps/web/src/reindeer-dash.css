@@ -390,3 +390,5 @@
 .rd-credits-link{display:block;color:#fff1c9;font-size:13px;margin-top:20px}.lobby-shell:has(.rd-scene)>.lobby-header{display:none}.rd-scene{height:clamp(240px,calc(100svh - 300px),700px);min-height:0}.rd-countdown{position:absolute;inset:0;display:grid;place-content:center;font:bold clamp(3rem,12vw,7rem) Georgia,serif;color:#fff5d9;text-shadow:0 3px 20px #183b32;background:#183b3220;pointer-events:none}
 
 .rd-preview-label,.rd-portrait-label{position:absolute;bottom:7px;font:11px system-ui;color:#355144;background:#f8f6e4c9;padding:4px 7px;border-radius:5px;pointer-events:none}.rd-preview-label{left:8px}.rd-portrait-label{right:8px}
+
+.rd-room-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}

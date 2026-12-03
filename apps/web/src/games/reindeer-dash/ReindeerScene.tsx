@@ -1,3 +1,5 @@
+import { createPresentImpacts, presentImpactPose } from "./present-impact";
+import { createRenderBudget } from "./render-budget";
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -5,7 +7,7 @@ import { clone } from "three/addons/utils/SkeletonUtils.js";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import type { ReindeerPublicView, ReindeerRider } from "@team-arcade/shared";
 import { candyCaneTransfer, fitRiderPreview, visibleRiderBounds, riderFramingPoints, fitRiderChase, fallRecoveryPose, sampleOneShot, nearTreeIndices } from "./presentation";
-import { reindeerObstacles, reindeerJumpHeight, REINDEER_DIFFICULTIES } from "@team-arcade/games";
+import { reindeerObstacles, reindeerJumpHeight, REINDEER_STEP_MS, REINDEER_DIFFICULTIES } from "@team-arcade/games";
 interface Actor {
   group: THREE.Group;
   mixers: THREE.AnimationMixer[];
@@ -270,7 +272,8 @@ export function ReindeerScene({
       antialias: true,
       powerPreference: "high-performance",
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.6));
+    const renderBudget=createRenderBudget(Math.min(window.devicePixelRatio,1.6));
+    renderer.setPixelRatio(renderBudget.quality().pixelRatio);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -446,12 +449,18 @@ export function ReindeerScene({
     const trees = new THREE.Group();
     scene.add(trees);
     const nearTreeMeshes: THREE.InstancedMesh[] = [], farTreeMeshes: THREE.InstancedMesh[] = [];
-    let treeBucket=-Infinity;
-    const loadForest=(name:string,pool:THREE.InstancedMesh[],limit:number)=>{void loadReindeerModel(name).then(model=>{if(disposed)return;model.scene.updateMatrixWorld(true);model.scene.traverse(object=>{if(!(object instanceof THREE.Mesh))return;const mesh=new THREE.InstancedMesh(object.geometry as THREE.BufferGeometry,object.material as THREE.Material|THREE.Material[],limit);mesh.count=0;mesh.userData.sourceTransform=object.matrixWorld.clone();mesh.castShadow=pool===nearTreeMeshes;mesh.receiveShadow=true;mesh.frustumCulled=false;trees.add(mesh);pool.push(mesh);});treeBucket=-Infinity;}).catch(()=>{/* Await the supplied matching forest LOD; no substitute locations. */});};
+    let treeBucket=-Infinity,treeAspect=0;
+    const treeViewPosition=new THREE.Vector3(1e9,1e9,1e9),treeViewRotation=new THREE.Quaternion();
+    let nearTreeSphere=new THREE.Sphere(new THREE.Vector3(0,4.5,0),9),farTreeSphere=nearTreeSphere.clone();
+    const loadForest=(name:string,pool:THREE.InstancedMesh[],limit:number)=>{void loadReindeerModel(name).then(model=>{if(disposed)return;model.scene.updateMatrixWorld(true);const sphere=new THREE.Box3().setFromObject(model.scene).getBoundingSphere(new THREE.Sphere());if(pool===nearTreeMeshes)nearTreeSphere=sphere;else farTreeSphere=sphere;model.scene.traverse(object=>{if(!(object instanceof THREE.Mesh))return;const mesh=new THREE.InstancedMesh(object.geometry as THREE.BufferGeometry,object.material as THREE.Material|THREE.Material[],limit);mesh.count=0;mesh.userData.sourceTransform=object.matrixWorld.clone();mesh.castShadow=pool===nearTreeMeshes;mesh.receiveShadow=true;mesh.frustumCulled=false;trees.add(mesh);pool.push(mesh);});treeBucket=-Infinity;}).catch(()=>{/* Await the supplied matching forest LOD; no substitute locations. */});};
     loadForest("snow-spruce",nearTreeMeshes,12);loadForest("snow-spruce-distant",farTreeMeshes,72);
     const outcrops=new THREE.Group();scene.add(outcrops);const rockMeshes: THREE.InstancedMesh[]=[];let rockBucket=-Infinity;
     void loadReindeerModel("snowy-outcrop").then(model=>{if(disposed)return;model.scene.updateMatrixWorld(true);model.scene.traverse(o=>{if(!(o instanceof THREE.Mesh))return;const mesh=new THREE.InstancedMesh(o.geometry as THREE.BufferGeometry,o.material as THREE.Material|THREE.Material[],24);mesh.userData.sourceTransform=o.matrixWorld.clone();mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=false;outcrops.add(mesh);rockMeshes.push(mesh);});}).catch(()=>{/* Await supplied natural rocks; never place substitutes on the playable trail. */});
-    const presents = new Map<number, THREE.Group>();
+    const presents = new Map<number, { group: THREE.Group; model: THREE.Group; shadow: THREE.Mesh }>();
+    const presentImpacts=createPresentImpacts();
+    const contactCanvas=document.createElement("canvas");contactCanvas.width=contactCanvas.height=64;const contactContext=contactCanvas.getContext("2d")!;const contactGradient=contactContext.createRadialGradient(32,32,3,32,32,32);contactGradient.addColorStop(0,"rgba(0,0,0,.32)");contactGradient.addColorStop(.5,"rgba(0,0,0,.16)");contactGradient.addColorStop(1,"rgba(0,0,0,0)");contactContext.fillStyle=contactGradient;contactContext.fillRect(0,0,64,64);
+    const contactTexture=new THREE.CanvasTexture(contactCanvas),contactGeometry=new THREE.PlaneGeometry(2,1.6),contactMaterial=new THREE.MeshBasicMaterial({map:contactTexture,transparent:true,opacity:.6,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
+
     const finish = new THREE.Group();
     const poleMat = new THREE.MeshStandardMaterial({ color: "#b23240" });
     for (const x of [-4.5, 4.5]) {
@@ -503,7 +512,7 @@ export function ReindeerScene({
     const animate = () => {
       if (disposed) return;
       frame = requestAnimationFrame(animate);
-      const dt = Math.min(0.05, clock.getDelta());
+      const frameMs=clock.getDelta()*1000;const dt=Math.min(.05,frameMs/1000);
       const { view: v, focusTeam: focus, received } = latest.current;
       const focused = v.teams.find((t) => t.id === focus) ?? v.teams[0];
       if (!focused) return;
@@ -602,7 +611,7 @@ export function ReindeerScene({
           const pose = fallRecoveryPose(time, team.fallUntil, REINDEER_DIFFICULTIES[v.settings.difficulty].recoveryMs, duration("Fall"), duration("Recover"));
           play(actor, pose.clip);
           actor.mixers.forEach((mixer,index) => {
-            const clip = actor!.clips[index]!.find(clip => clip.name === pose.clip);
+            const clip = actor.clips[index]!.find(clip => clip.name === pose.clip);
             if (clip) sampleOneShot(mixer,clip,pose.progress);
           });
         } else {
@@ -654,38 +663,16 @@ export function ReindeerScene({
           scene.remove(a.group);
           actors.delete(key);
         }
-      for (const obstacle of reindeerObstacles(v.settings.difficulty)) {
-        const z = -(obstacle.distance - focusProgress);
-        if (z > 12 || z < -180) {
-          const old = presents.get(obstacle.id);
-          if (old) {
-            scene.remove(old);
-            presents.delete(obstacle.id);
-          }
-          continue;
-        }
-        let g = presents.get(obstacle.id);
-        if (!g) {
-          const model = models.get("wrapped-present");
-          if (!model) continue;
-          g = new THREE.Group();
-          const wrapped = clone(model.scene);
-          tintModel(
-            wrapped,
-            /GiftWrap/i,
-            ["#a52e3f", "#2d6447", "#b59452"][obstacle.id % 3]!,
-          );
-          g.add(wrapped);
-          presents.set(obstacle.id, g);
-          scene.add(g);
-        }
-        g.position.set(
-          obstacle.lane +
-            courseBend(obstacle.distance) -
-            courseBend(focusProgress),
-          0,
-          z,
-        );
+      const obstacles=reindeerObstacles(v.settings.difficulty);
+      const hits=presentImpacts.observe(v.gameInstanceId,focused,obstacles,time,REINDEER_DIFFICULTIES[v.settings.difficulty].recoveryMs,speed*REINDEER_STEP_MS/1000);
+      for(const obstacle of obstacles){
+        const z=-(obstacle.distance-focusProgress);
+        if(z>12||z< -180){const old=presents.get(obstacle.id);if(old){scene.remove(old.group);presents.delete(obstacle.id);}continue;}
+        let gift=presents.get(obstacle.id);
+        if(!gift){const asset=models.get("wrapped-present");if(!asset)continue;const group=new THREE.Group(),model=new THREE.Group(),wrapped=clone(asset.scene);tintModel(wrapped,/GiftWrap/i,["#a52e3f","#2d6447","#b59452"][obstacle.id%3]!);model.add(wrapped);const shadow=new THREE.Mesh(contactGeometry,contactMaterial);shadow.rotation.x=-Math.PI/2;shadow.position.y=.042;shadow.renderOrder=1;group.add(model,shadow);gift={group,model,shadow};presents.set(obstacle.id,gift);scene.add(group);}
+        gift.group.position.set(obstacle.lane+courseBend(obstacle.distance)-courseBend(focusProgress),0,z);
+        const pose=presentImpactPose(hits.get(obstacle.id),time,obstacle.width,obstacle.height);
+        gift.model.position.set(pose.offsetX,pose.lift,0);gift.model.rotation.set(0,0,pose.roll);gift.shadow.position.x=pose.shadowX;
       }
       const bend = courseBend(focusProgress);
       trees.position.set(-bend, 0, focusProgress);
@@ -693,18 +680,6 @@ export function ReindeerScene({
       track.position.set(-bend, 0.035, focusProgress);
       lake.position.set(157 - bend, -0.18, focusProgress - 600);
       ice.position.set(157 - bend, -0.175, focusProgress - 600);
-      const bucket = Math.floor(focusProgress / 7.5);
-      if(bucket!==treeBucket&&(nearTreeMeshes.length||farTreeMeshes.length)){
-        treeBucket=bucket;const transform=new THREE.Object3D(),matrices:THREE.Matrix4[]=[],positions:THREE.Vector3[]=[];
-        for(let i=0;i<72;i++){
-          const row=Math.floor(i/24),index=bucket+i%24-4,distance=index*7.5+Math.sin(index*13.1+row*3.1)*3.2;
-          const side=row===0&&index%13===0?1:-1;
-          const offset=side>0?9+Math.abs(Math.sin(index*4))*4:7.6+row*10+(Math.sin(index*2.4+row)*.5+.5)*6;
-          transform.position.set(courseBend(distance)+side*offset,-.2,-distance);transform.scale.setScalar(.7+Math.abs(Math.sin(index*2.7+row*1.2))*(row===0?.8:.6));transform.rotation.y=index*1.72;transform.updateMatrix();positions.push(transform.position.clone());matrices.push(transform.matrix.clone());
-        }
-        const near=nearTreeIndices(positions,new THREE.Vector3(bend+focused.lane,0,-focusProgress));
-        for(const [pool,isNear] of [[nearTreeMeshes,true],[farTreeMeshes,false]] as const){for(const mesh of pool){let count=0;for(let i=0;i<matrices.length;i++){if(near.has(i)!==isNear)continue;mesh.setMatrixAt(count++,new THREE.Matrix4().multiplyMatrices(matrices[i]!,mesh.userData.sourceTransform as THREE.Matrix4));}mesh.count=count;mesh.instanceMatrix.needsUpdate=true;}}
-      }
       outcrops.position.set(-bend,0,focusProgress);const nextRockBucket=Math.floor(focusProgress/12);
       if(nextRockBucket!==rockBucket&&rockMeshes.length){rockBucket=nextRockBucket;const transform=new THREE.Object3D();for(let i=0;i<24;i++){const index=rockBucket+i-2,distance=index*12+Math.sin(index*7.1)*3,side=index%3?-1:1;transform.position.set(courseBend(distance)+side*(6.9+Math.abs(Math.sin(index*3.4))*2),.02,-distance);transform.scale.setScalar(.6+Math.abs(Math.sin(index*1.7))*.5);transform.rotation.y=index*1.13;transform.updateMatrix();for(const mesh of rockMeshes)mesh.setMatrixAt(i,new THREE.Matrix4().multiplyMatrices(transform.matrix,mesh.userData.sourceTransform as THREE.Matrix4));}for(const mesh of rockMeshes)mesh.instanceMatrix.needsUpdate=true;}
       finish.position.set(
@@ -723,7 +698,20 @@ export function ReindeerScene({
         camera.lookAt(hero.group.position.clone().add(hero.chaseFrame.target));camera.updateMatrixWorld(true);
       }
       const physicalHorizon=new THREE.Vector3(camera.position.x,-.18,-10000).project(camera);horizonUniform.value=THREE.MathUtils.clamp((physicalHorizon.y+1)/2,.25,.8);
+      const bucket=Math.floor(focusProgress/7.5);
+      if((bucket!==treeBucket||treeAspect!==camera.aspect||treeViewPosition.distanceToSquared(camera.position)>.25||Math.abs(treeViewRotation.dot(camera.quaternion))<.9995)&&(nearTreeMeshes.length||farTreeMeshes.length)){
+        treeBucket=bucket;treeAspect=camera.aspect;treeViewPosition.copy(camera.position);treeViewRotation.copy(camera.quaternion);
+        const transform=new THREE.Object3D(),matrices:THREE.Matrix4[]=[],positions:THREE.Vector3[]=[];
+        for(let i=0;i<72;i++){const row=Math.floor(i/24),index=bucket+i%24-4,distance=index*7.5+Math.sin(index*13.1+row*3.1)*3.2;const side=row===0&&index%13===0?1:-1;const offset=side>0?9+Math.abs(Math.sin(index*4))*4:7.6+row*10+(Math.sin(index*2.4+row)*.5+.5)*6;transform.position.set(courseBend(distance)+side*offset,-.2,-distance);transform.scale.setScalar(.7+Math.abs(Math.sin(index*2.7+row*1.2))*(row===0?.8:.6));transform.rotation.y=index*1.72;transform.updateMatrix();positions.push(transform.position.clone());matrices.push(transform.matrix.clone());}
+        const near=nearTreeIndices(positions,new THREE.Vector3(bend+focused.lane,0,-focusProgress));
+        const visibleFrustum=new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));sun.updateMatrixWorld(true);sun.target.updateMatrixWorld(true);sun.shadow.updateMatrices(sun);const shadowFrustum=sun.shadow.getFrustum();trees.updateMatrixWorld(true);
+        const full:THREE.Matrix4[]=[],distant:THREE.Matrix4[]=[];
+        for(let i=0;i<matrices.length;i++){const isNear=near.has(i),sphere=(isNear?nearTreeSphere:farTreeSphere).clone().applyMatrix4(matrices[i]!).applyMatrix4(trees.matrixWorld);sphere.radius+=7.5;if(visibleFrustum.intersectsSphere(sphere)||(isNear&&shadowFrustum.intersectsSphere(sphere)))(isNear?full:distant).push(matrices[i]!);}
+        for(const [pool,visible] of [[nearTreeMeshes,full],[farTreeMeshes,distant]] as const)for(const mesh of pool){for(let i=0;i<visible.length;i++)mesh.setMatrixAt(i,new THREE.Matrix4().multiplyMatrices(visible[i]!,mesh.userData.sourceTransform as THREE.Matrix4));mesh.count=visible.length;mesh.instanceMatrix.needsUpdate=true;}
+      }
       renderer.render(scene, camera);
+      if(!document.hidden&&currentStatus===""){const quality=renderBudget.observe(frameMs);if(quality){renderer.setPixelRatio(quality.pixelRatio);renderer.setSize(host.clientWidth,host.clientHeight);if(sun.shadow.mapSize.x!==quality.shadowSize){sun.shadow.mapSize.set(quality.shadowSize,quality.shadowSize);sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.needsUpdate=true;}}}
+
     };
     animate();
     return () => {
@@ -740,7 +728,7 @@ export function ReindeerScene({
           materials.forEach((m) => m.dispose());
         }
       });
-      snow.dispose();
+      snow.dispose();contactTexture.dispose();contactGeometry.dispose();contactMaterial.dispose();
       if (renderer.domElement.parentNode === host)
         host.removeChild(renderer.domElement);
     };
