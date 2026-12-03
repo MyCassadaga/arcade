@@ -1,4 +1,4 @@
-import type { ErrorCode, RoomSessionResponse } from "@team-arcade/shared";
+import type { ReindeerSettings, ErrorCode, RoomSessionResponse } from "@team-arcade/shared";
 
 interface ApiErrorBody {
   error?: { code?: ErrorCode; message?: string };
@@ -18,8 +18,8 @@ export function isTerminalRoomSessionError(error: unknown): error is ApiError {
     && ["ROOM_NOT_FOUND", "ROOM_EXPIRED", "INVALID_SESSION"].includes(error.code);
 }
 
-export async function createRoom(displayName: string): Promise<RoomSessionResponse> {
-  return requestSession("/api/rooms", displayName);
+export async function createRoom(displayName: string, reindeerSettings?: ReindeerSettings): Promise<RoomSessionResponse> {
+  return requestSession("/api/rooms", displayName, reindeerSettings);
 }
 
 export async function joinRoom(roomCode: string, displayName: string): Promise<RoomSessionResponse> {
@@ -73,13 +73,13 @@ export async function fetchShirtFightDrawing(roomCode: string, sessionToken: str
   return response.blob();
 }
 
-async function requestSession(path: string, displayName: string): Promise<RoomSessionResponse> {
+async function requestSession(path: string, displayName: string, reindeerSettings?: ReindeerSettings): Promise<RoomSessionResponse> {
   let response: Response;
   try {
     response = await fetch(path, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ displayName })
+      body: JSON.stringify({ displayName, ...(reindeerSettings ? { reindeerSettings } : {}) })
     });
   } catch {
     throw new ApiError("We could not reach the arcade. Check your connection and try again.", "NETWORK_ERROR");

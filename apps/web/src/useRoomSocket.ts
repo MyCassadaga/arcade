@@ -33,6 +33,7 @@ export function useRoomSocket(
   const [commandPending, setCommandPending] = useState(false);
   const socketRef = useRef<WebSocket | null>(null);
   const pendingRequestIdsRef = useRef(new Set<string>());
+  const pendingDriveIdRef = useRef<string | null>(null);
   const inactivityTimerRef = useRef<number | undefined>(undefined);
   const resetInactivityDeadlineRef = useRef<() => void>(() => undefined);
   const inactiveRef = useRef(false);
@@ -41,6 +42,7 @@ export function useRoomSocket(
   const finishRequest = useCallback((requestId: string | undefined) => {
     if (!requestId) return;
     pendingRequestIdsRef.current.delete(requestId);
+    if (pendingDriveIdRef.current === requestId) pendingDriveIdRef.current = null;
     setCommandPending(pendingRequestIdsRef.current.size > 0);
   }, []);
 
@@ -64,6 +66,7 @@ export function useRoomSocket(
       window.clearTimeout(reconnectTimer);
       clearInactivityTimer();
       pendingRequestIdsRef.current.clear();
+      pendingDriveIdRef.current = null;
       setCommandPending(false);
       setStatus("inactive");
       setMessage("Disconnected after 15 minutes without player activity. Your seat is still saved.");
@@ -112,6 +115,27 @@ export function useRoomSocket(
           setMessage("The arcade sent an unreadable update. Reconnecting may help.");
           return;
         }
+        if (serverMessage.type === "reindeer.frame") {
+          const frame = serverMessage.payload;
+          setGame((current) =>
+            current?.gameId === "reindeer-dash" &&
+            current.public.gameInstanceId === frame.gameInstanceId &&
+            current.public.serverTime <= frame.serverTime
+              ? {
+                  ...current,
+                  phase: frame.phase,
+                  public: {
+                    ...current.public,
+                    ...frame,
+                    teams: current.public.teams.map((team) => ({
+                      ...team,
+                      ...frame.teams.find((t) => t.id === team.id),
+                    })),
+                  },
+                }
+              : current,
+          );
+        }
         if (serverMessage.type === "room.snapshot" || serverMessage.type === "room.presence") {
           setRoom(serverMessage.payload);
           if (serverMessage.payload.roomPhase === "lobby") setGame(null);
@@ -138,6 +162,7 @@ export function useRoomSocket(
         if (disposed || fatal || socketRef.current !== socket) return;
         socketRef.current = null;
         pendingRequestIdsRef.current.clear();
+        pendingDriveIdRef.current = null;
         setCommandPending(false);
         clearInactivityTimer();
         if (isInactivityClose(event.code, event.reason)) {
@@ -215,6 +240,10 @@ export function useRoomSocket(
     if (socketRef.current?.readyState !== WebSocket.OPEN) {
       setMessage("Wait for the arcade to reconnect, then try again.");
       return false;
+    }
+    if (clientMessage.type === "game.command" && clientMessage.payload.command.type === "reindeer.input") {
+      if (pendingDriveIdRef.current !== null) return false;
+      pendingDriveIdRef.current = clientMessage.requestId;
     }
     pendingRequestIdsRef.current.add(clientMessage.requestId);
     setCommandPending(true);

@@ -184,3 +184,15 @@ Only the latest replay and aggregate counts persist per played contract, bounded
 ### Two Truths and a Lie
 
 The additive `two-truths` registry adapter starts in empty setup. A bounded same-origin bearer-authenticated POST imports an assistant-prepared private JSON deck into existing game JSON, returning receipt-only status. It uses a 64-entry `two-truths-receipts` key in the existing table, storing import digests rather than duplicate plaintext. Body/auth/hash awaits precede a fresh host/expiry/instance check and atomic commit. No migration or new provider is needed. New seats may join while this game remains in setup, with admission rechecked transactionally; Begin closes admission, freezes all 1–12 connected authenticated seat IDs, and builds rounds only for matching respondents from the 1–7 record deck (at least one match required). Nonrespondents start at −1 in game and room scores, committed atomically with Begin and its receipt; respondents start at 0. The frozen roster can guess except on its own subject round; server-owned shuffled rounds, nonce-gated commands and scoring persist before broadcast. Hosts get no privileged answer projection. The React importer forwards opaque file bytes without parsing, previewing or storing them. See [private import handoff](spec/two-truths/PRIVATE_IMPORT.md).
+
+## Reindeer Dash integration
+
+Reindeer Dash reuses the existing room DO and SQLite JSON persistence. Race rooms
+accept validated creation-time settings and a 1–100 total seat cap (including
+watchers and bots); historical metadata retains the twelve-player fallback.
+The server runs the versioned fixed-step engine in `packages/games/src/reindeer-dash`
+and sends compact `reindeer.frame` updates while keeping roster/settings in full
+setup/reconnect projections. Neutral expired/disconnected input, alarm recovery,
+active-leg authority and progress-preserving handoff are engine invariants.
+The React shell loads its Three.js renderer and same-origin rigged GLB assets.
+See `docs/spec/reindeer-dash/DESIGN.md` for the frozen scope and evidence index.

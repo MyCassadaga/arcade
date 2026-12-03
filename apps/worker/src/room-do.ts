@@ -1,3 +1,6 @@
+import { advanceReindeer, createReindeerState, syncReindeerRoster } from "@team-arcade/games";
+import { DEFAULT_REINDEER_SETTINGS } from "@team-arcade/shared";
+import type { ReindeerSettings } from "@team-arcade/shared";
 import { DurableObject } from "cloudflare:workers";
 import { GameRuleError } from "@team-arcade/game-core";
 import {
@@ -113,6 +116,7 @@ type StoredGame =
 
 export class RoomDurableObject extends DurableObject<Env> {
   private readonly sql: SqlStorage;
+  private raceTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -178,11 +182,12 @@ export class RoomDurableObject extends DurableObject<Env> {
       return jsonError("SERVER_ERROR", "Room code collision.", 409);
     }
 
-    const { roomCode, displayName } = await request.json<{ roomCode: string; displayName: string }>();
+    const { roomCode, displayName, reindeerSettings } = await request.json<{ roomCode: string; displayName: string; reindeerSettings?: ReindeerSettings }>();
     const now = Date.now();
     const metadata: RoomMetadata = {
       roomCode,
-      selectedGameId: null,
+      selectedGameId: reindeerSettings ? "reindeer-dash" : null,
+      ...(reindeerSettings ? { reindeerSettings, dedicatedRaceRoom: true } : {}),
       roomPhase: "lobby",
       createdAt: now,
       lastActivityAt: now
@@ -204,7 +209,7 @@ export class RoomDurableObject extends DurableObject<Env> {
   }
 
   private acceptsNewJoins(metadata: RoomMetadata): boolean {
-    if (metadata.roomPhase === "lobby") return true;
+    if (metadata.roomPhase === "lobby" || metadata.selectedGameId === "reindeer-dash") return true;
     const game = this.readGame();
     return metadata.roomPhase === "playing" && metadata.selectedGameId === "two-truths" && game?.gameId === "two-truths" && game.state.phase === "setup";
   }
@@ -218,8 +223,10 @@ export class RoomDurableObject extends DurableObject<Env> {
     if (!this.acceptsNewJoins(metadata)) {
       return jsonError("INVALID_PHASE", "This game is already in progress. Join when the room returns to the arcade.", 409);
     }
-    if (players.length >= MAX_PLAYERS) {
-      return jsonError("ROOM_FULL", "This room already has 12 players.", 409);
+    const raceGame = this.readGame();
+    const bots = raceGame?.gameId === "reindeer-dash" ? raceGame.state.riders.filter(r => r.bot).length : 0;
+    if (players.length + bots >= (metadata.reindeerSettings?.maxPlayers ?? MAX_PLAYERS)) {
+      return jsonError("ROOM_FULL", "This room has reached its player limit.", 409);
     }
     if (hasDuplicateName(players, displayName)) {
       return jsonError("NAME_TAKEN", "That display name is already in this room.", 409);
@@ -239,8 +246,10 @@ export class RoomDurableObject extends DurableObject<Env> {
         joinError = jsonError("INVALID_PHASE", "This game is already in progress. Join when the room returns to the arcade.", 409);
         return;
       }
-      if (currentPlayers.length >= MAX_PLAYERS) {
-        joinError = jsonError("ROOM_FULL", "This room already has 12 players.", 409);
+      const currentGame = this.readGame();
+      const currentBots = currentGame?.gameId === "reindeer-dash" ? currentGame.state.riders.filter(r => r.bot).length : 0;
+      if (currentPlayers.length + currentBots >= (currentMetadata.reindeerSettings?.maxPlayers ?? MAX_PLAYERS)) {
+        joinError = jsonError("ROOM_FULL", "This room has reached its player limit.", 409);
         return;
       }
       if (hasDuplicateName(currentPlayers, displayName)) {
@@ -248,6 +257,8 @@ export class RoomDurableObject extends DurableObject<Env> {
         return;
       }
       this.insertPlayer(newPlayer);
+      const game = this.readGame();
+      if (game?.gameId === "reindeer-dash") this.writeGame({ gameId: game.gameId, state: syncReindeerRoster(game.state, this.readPlayers()) });
       this.writeMetadata({ ...currentMetadata, lastActivityAt: now });
     });
     if (joinError) return joinError;
@@ -545,6 +556,7 @@ export class RoomDurableObject extends DurableObject<Env> {
     }
 
     if (metadata.expiredAt === undefined) {
+      this.reconcileReindeer(now, true);
       await this.reconcileShirtFightDue(now, true);
       await this.reconcileStarGardenDue(now);
     }
@@ -583,6 +595,7 @@ export class RoomDurableObject extends DurableObject<Env> {
     socket: WebSocket,
     message: Extract<ClientMessage, { type: "room.reconnect" }>
   ): Promise<void> {
+    this.reconcileReindeer(Date.now());
     const metadata = await this.activeMetadata();
     if (metadata instanceof Response) {
       this.sendError(socket, metadata.status === 410 ? "ROOM_EXPIRED" : "ROOM_NOT_FOUND", "Room no longer exists.", message.requestId);
@@ -685,6 +698,8 @@ export class RoomDurableObject extends DurableObject<Env> {
     }
 
     if (message.type === "host.selectGame") {
+      const room = this.readMetadata();
+      if (room?.dedicatedRaceRoom && message.payload.gameId !== "reindeer-dash") throw new GameRuleError("GAME_NOT_AVAILABLE", "This is a Reindeer Dash room. Create a regular room for other games.");
       const metadata = this.readMetadata();
       if (!metadata || metadata.roomPhase !== "lobby") {
         this.sendError(socket, "INVALID_PHASE", "Return to the arcade before choosing a game.", message.requestId);
@@ -751,7 +766,9 @@ export class RoomDurableObject extends DurableObject<Env> {
     };
     let game: StoredGame;
     if (isRegisteredGame(metadata.selectedGameId)) {
-      game = GAME_REGISTRY[metadata.selectedGameId].create(context);
+      game = metadata.selectedGameId === "reindeer-dash"
+        ? { gameId: "reindeer-dash", state: createReindeerState(context, crypto.randomUUID(), metadata.reindeerSettings ?? { ...DEFAULT_REINDEER_SETTINGS, maxPlayers: MAX_PLAYERS }) }
+        : GAME_REGISTRY[metadata.selectedGameId].create(context);
     } else if (metadata.selectedGameId === "system-crawl") {
       const canReplay = metadata.roomPhase === "results" && previousGame?.gameId === "system-crawl" && replayMode !== undefined;
       const seed = replayMode === "same" ? previousGame?.gameId === "system-crawl" ? previousGame.state.seed : null : crypto.randomUUID();
@@ -807,6 +824,7 @@ export class RoomDurableObject extends DurableObject<Env> {
     requestId: string,
     command: GameCommand
   ): Promise<void> {
+    this.reconcileReindeer(Date.now());
     await this.reconcileShirtFightDue(Date.now(), true);
     await this.reconcileStarGardenDue(Date.now());
     const metadata = this.readMetadata();
@@ -814,6 +832,9 @@ export class RoomDurableObject extends DurableObject<Env> {
     if (!metadata || metadata.roomPhase !== "playing" || !game) {
       this.sendError(socket, "STALE_PHASE", "No game command is available right now.", requestId);
       return;
+    }
+    if (command.type === "reindeer.settings") {
+      if (command.settings.maxPlayers !== (metadata.reindeerSettings?.maxPlayers ?? MAX_PLAYERS)) throw new GameRuleError("INVALID_COMMAND", "Room capacity is fixed when the room is created.");
     }
     let nextGame: StoredGame;
     let scoreDelta: Readonly<Record<string, number>> = {};
@@ -849,8 +870,10 @@ export class RoomDurableObject extends DurableObject<Env> {
       game.gameId === "two-truths" ? JSON.stringify({ type: "game.command", requestId, payload: { command } }) : undefined
     );
     this.send(socket, { type: "command.ack", requestId, payload: { accepted: true } });
-    this.broadcast({ type: "room.presence", payload: this.roomView() });
-    this.broadcastGameState();
+    if (command.type !== "reindeer.input") {
+      this.broadcast({ type: "room.presence", payload: this.roomView() });
+      this.broadcastGameState();
+    }
     await this.scheduleAlarm();
   }
 
@@ -1111,7 +1134,7 @@ export class RoomDurableObject extends DurableObject<Env> {
     twoTruthsPayload?: string
   ): void {
     this.ctx.storage.transactionSync(() => {
-      this.writeMetadata(metadata);
+      this.writeMetadata(game.gameId === "reindeer-dash" ? { ...metadata, reindeerSettings: game.state.settings } : metadata);
       this.writeGame(game);
       if (game.gameId === "shirt-fight" && game.state.phase === "gameResults") {
         this.markGameAssetsForCleanup(game.state.gameInstanceId, Date.now() + DRAWING_RETENTION_MS);
@@ -1244,6 +1267,19 @@ export class RoomDurableObject extends DurableObject<Env> {
     }
   }
 
+  private reconcileReindeer(now: number, broadcast = false): void {
+    const metadata = this.readMetadata(); const game = this.readGame();
+    if (!metadata || metadata.expiredAt !== undefined || game?.gameId !== "reindeer-dash") return;
+    const result = advanceReindeer(game.state, now, this.readPlayers());
+    if (result.state === game.state) return;
+    if (result.state.serverTime !== game.state.serverTime) this.persistGameMutation({ ...metadata, roomPhase: result.state.phase === "gameResults" ? "results" : "playing" }, { gameId: "reindeer-dash", state: result.state });
+    const { gameInstanceId, teams, phase, serverTime, winner } = result.state;
+    // A quiet input/reconnect reconciliation may be the operation that finishes
+    // the race. Publish that terminal transition now: the racing timer stops
+    // once persisted state is gameResults and cannot deliver it later.
+    if (broadcast || phase === "gameResults") this.broadcast({ type: "reindeer.frame", payload: { gameInstanceId, teams: teams.map(t => { const { id, progress, lane, jumpUntil, fallUntil, leg, legStartedAt, splits, finishedAt, handoffAt, previousRider, jumpPresentUntil } = t; return { id, progress, lane, jumpUntil, fallUntil, leg, legStartedAt, splits, finishedAt, handoffAt, previousRider, jumpPresentUntil }; }), phase, serverTime, winner } });
+  }
+
   private async scheduleAlarm(): Promise<void> {
     const metadata = this.readMetadata();
     if (!metadata) return;
@@ -1257,6 +1293,14 @@ export class RoomDurableObject extends DurableObject<Env> {
       nextAlarm = Math.min(nextAlarm, host.disconnectedAt + HOST_GRACE_MS);
     }
     const game = this.readGame();
+    if (metadata.expiredAt === undefined && game?.gameId === "reindeer-dash" && (game.state.phase === "countdown" || game.state.phase === "racing")) {
+      nextAlarm = Math.min(nextAlarm, Date.now() + 1000);
+      if (this.raceTimer === undefined && this.ctx.getWebSockets().length) this.raceTimer = setTimeout(() => {
+        this.raceTimer = undefined;
+        this.reconcileReindeer(Date.now(), true);
+        void this.scheduleAlarm();
+      }, 100);
+    }
     if (metadata.expiredAt === undefined && game?.gameId === "star-garden" && game.state.deadlineAt !== null) nextAlarm = Math.min(nextAlarm, game.state.deadlineAt);
     if (metadata.expiredAt === undefined && game?.gameId === "shirt-fight" && game.state.deadlineAt !== undefined) {
       let gameDue = game.state.deadlineAt;

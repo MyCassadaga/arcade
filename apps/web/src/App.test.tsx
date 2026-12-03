@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { sessionStorageKey } from "@team-arcade/shared";
+import { DEFAULT_REINDEER_SETTINGS, sessionStorageKey } from "@team-arcade/shared";
 import { App } from "./App";
 import { soloRoomPointerStorageKey } from "./solo-launch";
 import { multiplayerRoomPointerStorageKey } from "./room-resume";
@@ -69,6 +69,23 @@ describe("App entry screen", () => {
     await user.click(screen.getByRole("button", { name: "Join room" }));
     expect(screen.getByLabelText("Room code")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Join the fun" })).toBeInTheDocument();
+  });
+
+  it("opens the artwork-led Reindeer title and creates a configured race room before invitations", async () => {
+    window.history.replaceState(null, "", "/reindeer-dash");
+    const user = userEvent.setup();
+    const session = { roomCode: "ABCDE", playerId: "rider", sessionToken: "race-token" };
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve(session) });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<App />);
+    expect(screen.getByRole("heading", { name: /reindeer\s*dash/i })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Single-player" })).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Room limit, including spectators")).toHaveValue(100);
+    await user.type(screen.getByLabelText("Display name"), "Lily rider");
+    await user.click(screen.getByRole("button", { name: "Create game" }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/rooms", expect.objectContaining({ body: JSON.stringify({ displayName: "Lily rider", reindeerSettings: DEFAULT_REINDEER_SETTINGS }) })));
+    expect(window.location.pathname).toBe("/reindeer-dash");
+    expect(window.location.search).toBe("?room=ABCDE");
   });
 
   it("prefills a valid room code from the invite URL", () => {
