@@ -132,6 +132,7 @@ export function ReindeerDashScreen({
   sendGame,
   playAgain,
   backToArcade,
+  leaveRoom,
 }: {
   game: Extract<TypedGameViewerState, { gameId: "reindeer-dash" }>;
   selfId: string;
@@ -140,6 +141,7 @@ export function ReindeerDashScreen({
   sendGame: (command: GameCommand) => boolean;
   playAgain: () => boolean;
   backToArcade: () => boolean;
+  leaveRoom?: (() => void) | undefined;
 }) {
   const view = game.public;
   const me = view.riders.find((r) => r.id === selfId);
@@ -240,6 +242,21 @@ export function ReindeerDashScreen({
       });
   };
   const [settings, setSettings] = useState(view.settings);
+  const confirmedSettings = useRef(view.settings);
+  const previousHost = useRef(isHost);
+  useEffect(() => {
+    const previous = confirmedSettings.current, promoted = isHost && !previousHost.current;
+    confirmedSettings.current = view.settings; previousHost.current = isHost;
+    setSettings(draft => {
+      if (!isHost || promoted) return { ...view.settings };
+      const next = { ...draft };
+      const merge = <K extends keyof ReindeerSettings>(key: K) => {
+        if (view.settings[key] !== previous[key] || draft[key] === previous[key]) next[key] = view.settings[key];
+      };
+      (Object.keys(view.settings) as Array<keyof ReindeerSettings>).forEach(merge);
+      return next;
+    });
+  }, [isHost, view.settings]);
   const pairKey = me ? `${me.id}:${me.character}:${me.mount}` : "";
   const [loadedPair, setLoadedPair] = useState<string | null>(null);
   const previewReady = loadedPair === pairKey;
@@ -254,7 +271,7 @@ export function ReindeerDashScreen({
           <p>North Pole relay</p>
           <h1>Reindeer Dash</h1>
         </div>
-        <button onClick={backToArcade}>Arcade</button>
+        <div className="rd-room-actions">{isHost && <button onClick={backToArcade}>Return room to arcade</button>}{leaveRoom && <button onClick={leaveRoom}>Leave room</button>}</div>
       </header>
       {view.phase === "selection" ? (
         <div className="rd-selection">

@@ -11,6 +11,7 @@ import type { Env } from "../src/types";
 import type {
   ClientMessage,
   ReindeerCommand,
+  ReindeerPublicView,
   RoomSessionResponse,
   ServerMessage,
 } from "@team-arcade/shared";
@@ -170,6 +171,27 @@ describe("Reindeer Dash room authority and transport", () => {
     const dedicated = await create(12), raceClient = await connect(dedicated);
     expect(await raceClient.send({ type: "host.selectGame", requestId: crypto.randomUUID(), payload: { gameId: "afterprint" } })).toMatchObject({ type: "error", payload: { code: "GAME_NOT_AVAILABLE" } });
     raceClient.socket.close();
+  });
+
+  it("broadcasts the committed selection roster before a new client selects", async () => {
+    const host=await create(3),h=await connect(host);await h.send(start);const initial=await stored(host);
+    await h.send(cmd({type:"reindeer.select",gameInstanceId:initial.gameInstanceId,character:"Lily",mount:"Peppermint Bark",spectator:false,ready:true}));
+    const guest=await(await call(`/api/rooms/${host.roomCode}/join`,{displayName:"New rider"})).json<RoomSessionResponse>();
+    const update=await h.wait(message=>message.type==="game.state"&&(message.payload.public as ReindeerPublicView).riders.some(rider=>rider.id===guest.playerId));
+    const g=await connect(guest);await g.wait(message=>message.type==="game.state");
+    if(update.type!=="game.state")throw Error("Missing game projection");const view=update.payload.public as ReindeerPublicView;
+    expect(view.riders.find(rider=>rider.id===host.playerId)?.ready).toBe(true);expect(view.riders.find(rider=>rider.id===guest.playerId)?.ready).toBe(false);
+    expect(await h.send(cmd({type:"reindeer.begin",gameInstanceId:initial.gameInstanceId}))).toMatchObject({type:"error",payload:{code:"INVALID_COMMAND"}});
+    h.socket.close();g.socket.close();
+  });
+  it("keeps the remaining riders racing when a guest disconnects locally", async () => {
+    const host=await create(3),guest=await(await call(`/api/rooms/${host.roomCode}/join`,{displayName:"Guest"})).json<RoomSessionResponse>();
+    const h=await connect(host),g=await connect(guest);await h.send(start);const initial=await stored(host);
+    await fixture(host,state=>{state.riders.forEach(rider=>{rider.ready=true;});});await h.send(cmd({type:"reindeer.begin",gameInstanceId:initial.gameInstanceId}));
+    await fixture(host,state=>{state.startedAt=Date.now()-5000;state.serverTime=Date.now()-200;});await runDurableObjectAlarm(stubFor(host));
+    h.messages.splice(0);g.socket.close();await h.wait(message=>message.type==="room.presence"&&message.payload.players.some(player=>player.id===guest.playerId&&!player.connected));
+    const before=await stored(host);await fixture(host,state=>{state.serverTime-=200;});await runDurableObjectAlarm(stubFor(host));const after=await stored(host);
+    expect(after.gameInstanceId).toBe(before.gameInstanceId);expect(after.phase).toBe("racing");expect(after.teams[0]!.progress).toBeGreaterThan(before.teams[0]!.progress);h.socket.close();
   });
 
   it("accepts 100 socket seats, balances ten teams and fans compact race frames to watchers", async () => {

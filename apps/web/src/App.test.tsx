@@ -1,8 +1,10 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_REINDEER_SETTINGS, sessionStorageKey } from "@team-arcade/shared";
 import { App } from "./App";
+import type { TypedGameViewerState } from "@team-arcade/shared";
+import { createReindeerState, handleReindeerCommand, advanceReindeer, getReindeerPublicView } from "@team-arcade/games";
 import { soloRoomPointerStorageKey } from "./solo-launch";
 import { multiplayerRoomPointerStorageKey } from "./room-resume";
 import { drawingDraftStorageKey } from "./shirt-fight-draft";
@@ -13,7 +15,7 @@ interface MockRoomSocketState {
     selectedGameId: string | null;
     players: Array<{ id: string; isHost: boolean; connected: boolean; displayName: string; score: number }>;
   } | null;
-  game: null;
+  game: TypedGameViewerState | null;
   status: "connecting" | "connected" | "reconnecting" | "offline" | "inactive" | "error";
   message: string | null;
   fatalSession: boolean;
@@ -38,6 +40,7 @@ const roomSocket = vi.hoisted<{ current: MockRoomSocketState }>(() => ({
 }));
 
 vi.mock("./useRoomSocket", () => ({ useRoomSocket: () => roomSocket.current }));
+vi.mock("./games/reindeer-dash/ReindeerScene",()=>({ReindeerScene:()=> <div>Mounted race</div>,ReindeerPreview:()=> <div>Rider preview</div>}));
 
 beforeEach(() => {
   roomSocket.current = {
@@ -86,6 +89,18 @@ describe("App entry screen", () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/rooms", expect.objectContaining({ body: JSON.stringify({ displayName: "Lily rider", reindeerSettings: DEFAULT_REINDEER_SETTINGS }) })));
     expect(window.location.pathname).toBe("/reindeer-dash");
     expect(window.location.search).toBe("?room=ABCDE");
+  });
+
+  it("lets a racing guest leave locally with normal cleanup and no room reset", async () => {
+    const user=userEvent.setup(),session=storeMultiplayerSession();vi.stubGlobal("fetch",vi.fn().mockResolvedValue({ok:true}));
+    const players=[{id:session.playerId,displayName:"Guest",connected:true,isHost:false,score:0},{id:"host",displayName:"Host",connected:true,isHost:true,score:0}];
+    const id="00000000-0000-4000-8000-000000000001";let state=createReindeerState({players,now:0,random:()=>.5},id);state.riders.forEach(r=>{r.ready=true;});state=handleReindeerCommand(state,{type:"reindeer.begin",gameInstanceId:id},"host",0,()=>.5,true,players).state;state=advanceReindeer(state,4100,players).state;
+    roomSocket.current={...roomSocket.current,status:"connected",room:{roomPhase:"playing",selectedGameId:"reindeer-dash",players},game:{gameId:"reindeer-dash",phase:state.phase,public:getReindeerPublicView(state),private:{playerId:session.playerId}}};
+    const send=roomSocket.current.send;const draft=drawingDraftStorageKey({roomCode:session.roomCode,playerId:session.playerId,gameInstanceId:"old",generationRound:1,drawingNumber:1});sessionStorage.setItem(draft,"private draft");
+    render(<App/>);const game=await screen.findByRole("region",{name:"Reindeer Dash"});expect(within(game).queryByRole("button",{name:"Return room to arcade"})).not.toBeInTheDocument();
+    await user.click(within(game).getByRole("button",{name:"Leave room"}));
+    expect(screen.getByLabelText("Display name")).toBeInTheDocument();expect(localStorage.getItem(sessionStorageKey(session.roomCode))).toBeNull();expect(localStorage.getItem(multiplayerRoomPointerStorageKey)).toBeNull();expect(sessionStorage.getItem(draft)).toBeNull();
+    expect(send).not.toHaveBeenCalledWith(expect.objectContaining({type:"host.backToArcade"}));expect(window.location.pathname).toBe("/");
   });
 
   it("prefills a valid room code from the invite URL", () => {

@@ -69,6 +69,30 @@ describe("Reindeer rider controls", () => {
     expect(ready).toBeEnabled();
   });
 
+  it("hydrates a promoted host and merges confirmations without overwriting unrelated drafts", async () => {
+    const game=fixture();game.phase="selection";game.public.phase="selection";
+    const send=vi.fn(()=>true),props={selfId:"self",connected:true,sendGame:send,playAgain:()=>true,backToArcade:()=>true};
+    const {rerender}=render(<ReindeerDashScreen game={game} isHost={false} {...props}/>);
+    const updated={...game,public:{...game.public,settings:{...game.public.settings,difficulty:"hard" as const,teams:4,allowBots:true}}};
+    rerender(<ReindeerDashScreen game={updated} isHost={false} {...props}/>);
+    rerender(<ReindeerDashScreen game={updated} isHost {...props}/>);
+    await waitFor(()=>expect(screen.getByLabelText("Difficulty")).toHaveValue("hard"));expect(screen.getByLabelText("Teams")).toHaveValue(4);
+    fireEvent.change(screen.getByLabelText("Teams"),{target:{value:"3"}});
+    const confirmed={...updated,public:{...updated.public,settings:{...updated.public.settings,difficulty:"medium" as const}}};
+    rerender(<ReindeerDashScreen game={confirmed} isHost {...props}/>);
+    await waitFor(()=>expect(screen.getByLabelText("Difficulty")).toHaveValue("medium"));expect(screen.getByLabelText("Teams")).toHaveValue(3);
+    fireEvent.click(screen.getByRole("button",{name:"Apply settings"}));
+    expect(send).toHaveBeenLastCalledWith({type:"reindeer.settings",gameInstanceId:game.public.gameInstanceId,settings:{...confirmed.public.settings,teams:3}});
+  });
+  it("disables a ready host's start control when a new unready rider appears", () => {
+    const game=fixture();game.phase="selection";game.public.phase="selection";
+    const props={selfId:"self",isHost:true,connected:true,sendGame:()=>true,playAgain:()=>true,backToArcade:()=>true};
+    const {rerender}=render(<ReindeerDashScreen game={game} {...props}/>);expect(screen.getByRole("button",{name:"Start the countdown"})).toBeEnabled();
+    const newcomer={...game.public.riders[0]!,id:"newcomer",name:"New rider",ready:false};
+    rerender(<ReindeerDashScreen game={{...game,public:{...game.public,riders:[...game.public.riders,newcomer]}}} {...props}/>);
+    expect(screen.getByRole("button",{name:"Start the countdown"})).toBeDisabled();
+  });
+
   it("combines held direction and jump and clears each pointer independently", async () => {
     vi.useFakeTimers();
     HTMLElement.prototype.setPointerCapture = vi.fn();

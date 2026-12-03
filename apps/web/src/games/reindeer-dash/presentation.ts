@@ -42,6 +42,70 @@ export function fitRiderPreview(camera: THREE.PerspectiveCamera, bounds: THREE.B
   camera.updateProjectionMatrix();
 }
 
+/** A bounded sample of actual posed vertices avoids fitting empty AABB corners. */
+export function riderFramingPoints(root: THREE.Object3D): THREE.Vector3[] {
+  root.updateMatrixWorld(true);
+  const inverse = root.matrixWorld.clone().invert(), points: THREE.Vector3[] = [];
+  root.traverseVisible(object => {
+    if (!(object instanceof THREE.Mesh)) return;
+    if (object instanceof THREE.SkinnedMesh) object.skeleton.update();
+    const count = (object.geometry as THREE.BufferGeometry).getAttribute("position").count;
+    const stride = Math.max(1, Math.ceil(count / 384));
+    for (let vertex = 0; vertex < count; vertex += stride) {
+      const point = object.getVertexPosition(vertex, new THREE.Vector3());
+      points.push(point.applyMatrix4(object.matrixWorld).applyMatrix4(inverse));
+    }
+  });
+  return points;
+}
+
+/** Keep the actual silhouette at 78% height, oblique and left of the open path. */
+export function fitRiderChase(camera: THREE.PerspectiveCamera, points: readonly THREE.Vector3[]): { position: THREE.Vector3; target: THREE.Vector3 } {
+  const bounds = new THREE.Box3().setFromPoints([...points]);
+  const center = bounds.getCenter(new THREE.Vector3());
+  const outward = new THREE.Vector3(.53, .14, .848).normalize();
+  const right = new THREE.Vector3().crossVectors(camera.up, outward).normalize();
+  const up = new THREE.Vector3().crossVectors(outward, right).normalize();
+  const tanY = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const offsetX = camera.aspect < .9 ? .025 : .11;
+  const target = new THREE.Vector3();
+  const place = (distance: number) => {
+    camera.position.copy(center).addScaledVector(outward, distance);
+    target.copy(center).addScaledVector(right, offsetX * 2 * tanY * camera.aspect * distance).addScaledVector(up, .035 * 2 * tanY * distance);
+    camera.lookAt(target); camera.updateMatrixWorld(true); camera.updateProjectionMatrix();
+    let bottom = Infinity, top = -Infinity;
+    for (const point of points) { const projected = point.clone().project(camera); bottom = Math.min(bottom, projected.y); top = Math.max(top, projected.y); }
+    return top - bottom;
+  };
+  let low = -Infinity;
+  for (const point of points) low=Math.max(low,point.clone().sub(center).dot(outward));
+  low += .05;
+  let high = low + bounds.getSize(new THREE.Vector3()).length() * 12;
+  for (let step = 0; step < 20; step++) { const mid = (low + high) / 2; if (place(mid) > 1.56) low = mid; else high = mid; }
+  place(high);
+  return { position: camera.position.clone(), target: target.clone() };
+}
+
+/** Complete both one-shot clips inside the existing authoritative fall interval. */
+export function fallRecoveryPose(time: number, fallUntil: number, delayMs: number, fallSeconds: number, recoverSeconds: number): { clip: "Fall" | "Recover"; progress: number } {
+  const rate = Math.max(1, (fallSeconds + recoverSeconds) / (delayMs / 1000));
+  const recoverStart = fallUntil - recoverSeconds / rate * 1000;
+  if (time < recoverStart) return { clip: "Fall", progress: THREE.MathUtils.clamp((time - (fallUntil - delayMs)) / 1000 * rate / fallSeconds, 0, 1) };
+  return { clip: "Recover", progress: THREE.MathUtils.clamp((time - recoverStart) / 1000 * rate / recoverSeconds, 0, 1) };
+}
+
+export function sampleOneShot(mixer: THREE.AnimationMixer, clip: THREE.AnimationClip, progress: number): void {
+  const action = mixer.clipAction(clip);
+  action.setLoop(THREE.LoopOnce, 1); action.clampWhenFinished = true;
+  action.enabled = true; action.play(); action.paused = true;
+  action.time = THREE.MathUtils.clamp(progress, 0, 1) * clip.duration;
+  mixer.update(0);
+}
+
+export function nearTreeIndices(positions: readonly THREE.Vector3[], viewer: THREE.Vector3): Set<number> {
+  return new Set(positions.map((position,index) => ({index,distance:position.distanceToSquared(viewer)})).filter(item => item.distance <= 40 * 40).sort((a,b) => a.distance - b.distance || a.index - b.index).slice(0,12).map(item => item.index));
+}
+
 /** One physical cane follows a continuous eased arc between moving hand anchors. */
 export function candyCaneTransfer(
   outgoing: THREE.Object3D, incoming: THREE.Object3D, progress: number,

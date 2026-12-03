@@ -235,6 +235,7 @@ export class RoomDurableObject extends DurableObject<Env> {
     const now = Date.now();
     const newPlayer = await this.preparePlayer(displayName, false, now);
     let joinError: Response | null = null;
+    let selectionChanged = false;
     this.ctx.storage.transactionSync(() => {
       const currentMetadata = this.readMetadata();
       const currentPlayers = this.readPlayers();
@@ -258,10 +259,17 @@ export class RoomDurableObject extends DurableObject<Env> {
       }
       this.insertPlayer(newPlayer);
       const game = this.readGame();
-      if (game?.gameId === "reindeer-dash") this.writeGame({ gameId: game.gameId, state: syncReindeerRoster(game.state, this.readPlayers()) });
+      if (game?.gameId === "reindeer-dash") {
+        const next = syncReindeerRoster(game.state, this.readPlayers());
+        this.writeGame({ gameId: game.gameId, state: next });
+        selectionChanged = next !== game.state;
+      }
       this.writeMetadata({ ...currentMetadata, lastActivityAt: now });
     });
     if (joinError) return joinError;
+    // Existing selectors must see the committed unready newcomer immediately;
+    // presence alone cannot refresh their frozen game-view roster.
+    if (selectionChanged) this.broadcastGameState();
     await this.scheduleAlarm();
     console.log(JSON.stringify({ event: "player.joined", roomCode: metadata.roomCode, playerId: newPlayer.session.playerId }));
     return Response.json({ ...newPlayer.session, roomCode: metadata.roomCode } satisfies RoomSessionResponse, { status: 201 });
