@@ -254,6 +254,19 @@ captures plus current-SHA CI/re-review remain primary-owned.
 Unchanged wide captures and backend/load evidence retain their original identity;
 only affected narrow rendering observations require replacement.
 
+The `0dd67ca` CI unit run exposed only a5s timeout in this real-model fixture.
+The test now skins/samples each pose and broad head/torso once, reuses gift corners,
+fits each course camera once across both poses, and accumulates projected bounds
+in one pass. All300 scenarios/600 posed views, drift/occlusion checks and numeric
+wide goldens remain covered. A fixture-local15s integration budget accommodates
+three shipped GLBs under CI contention; global timeouts and production behavior
+are unchanged. The complete unit scope with one worker passed **39 files/378 tests**
+in33.73s (`npm run test:unit -- --maxWorkers=1`, `/tmp/portrait-ci-unit.log`);
+full lint/typecheck and diff check also passed (`/tmp/portrait-test-lint.log`,
+`/tmp/portrait-test-type.log`). Renderer hashes remain `2802d0c…` / `29c918c…`.
+This test-only correction reuses current visual, motion and backend/load evidence;
+current-SHA CI still applies.
+
 ## Bounded corrections and continuation
 
 - Dedicated race-room metadata preserves the 1–100 creation cap while regular
