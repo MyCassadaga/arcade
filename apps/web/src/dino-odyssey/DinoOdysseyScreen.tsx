@@ -10,6 +10,7 @@ import type {
 } from "@team-arcade/shared";
 import { DINO_FORMS, DINO_ITEMS } from "@team-arcade/shared";
 import {
+  dinoNeedsSimulation,
   CREATURES,
   SITES,
   RECIPES,
@@ -139,25 +140,10 @@ export function DinoOdysseyScreen(props: DinoProps) {
       if (!props.connected || props.pending || document.hidden) return;
       const input = intent();
       moving.current = !!(input.x || input.z || input.rise || input.jump);
-      const p = props.private.player;
-      const safeCamp = !p.planet && Math.hypot(p.x, p.z - 4) < 6;
-      const falling =
-        p.form !== "pteranodon" &&
-        p.vehicle !== "spaceship" &&
-        !(p.x > 12 && !p.planet) &&
-        (!p.grounded || p.vy !== 0);
-      const simulationNeeded =
-        falling ||
-        p.health < 100 ||
-        p.planet ||
-        p.recharge > 0 ||
-        p.buoyStarted !== null ||
-        props.public.time < props.public.freezeUntil ||
-        (p.race && !p.race.result) ||
-        (!safeCamp &&
-          props.public.enemies.some(
-            (e) => e.hp > 0 && e.planet === p.planet && dinoDistance(e, p) < 8,
-          ));
+      const simulationNeeded = dinoNeedsSimulation(
+        props.public,
+        props.private.player,
+      );
       if (moving.current || simulationNeeded) {
         if (actionRef.current({ type: "dino.input", ...input, duration: 200 }))
           touch.current.consumeJump();

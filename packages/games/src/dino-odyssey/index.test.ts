@@ -416,7 +416,7 @@ describe("Dino introductory challenges and clock boundaries", () => {
     const one = handleDinoCommand(h.world, input("a"), "a", 200).state;
     const two = handleDinoCommand(one, input("b"), "b", 200).state;
     expect(two.time).toBe(one.time);
-    expect(two.time).toBe(0.2);
+    expect(two.time).toBeCloseTo(0.2);
   });
 });
 

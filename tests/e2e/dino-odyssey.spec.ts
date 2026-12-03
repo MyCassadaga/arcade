@@ -1,3 +1,4 @@
+import { DINO_FORMS } from "@team-arcade/shared";
 import { createDinoState } from "@team-arcade/games/dino-odyssey";
 import { test, expect, type Page } from "@playwright/test";
 test.beforeEach(({ page }) => {
@@ -13,6 +14,7 @@ async function position(page: Page, key = SAVE) {
       players: Record<
         string,
         {
+          health: number;
           x: number;
           y: number;
           z: number;
@@ -274,4 +276,128 @@ test("Dino phone-only human jumps the amber hurdle with simultaneous movement an
   await page.waitForTimeout(600);
   expect((await position(page)).z).toBeCloseTo(stopped, 2);
   await context.close();
+});
+
+test("Dino destination round trip keeps both built structures visible and persisted", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const world = createDinoState(
+    {
+      players: [
+        {
+          id: "local-explorer",
+          displayName: "Explorer",
+          isHost: true,
+          connected: true,
+          score: 0,
+        },
+      ],
+      now: Date.now(),
+      random: () => 0.5,
+    },
+    "11111111-1111-4111-8111-111111111111",
+  );
+  Object.assign(world.players["local-explorer"]!, {
+    vehicle: "spaceship",
+    unlocks: [...DINO_FORMS],
+  });
+  world.blocks = [
+    [2, 1, 3, "wood", "local-explorer", false],
+    [5, 1, 6, "stone", "local-explorer", true],
+  ];
+  await page.addInitScript(
+    ({ key, state }) => localStorage.setItem(key, state),
+    { key: SAVE, state: JSON.stringify(world) },
+  );
+  await page.goto("/?play=dino-odyssey");
+  await expect(page.locator(".do-viewport canvas")).toBeVisible({
+    timeout: 20000,
+  });
+  await page
+    .locator(".do-viewport canvas")
+    .screenshot({ path: info.outputPath("builds-island-before.png") });
+  await page.getByRole("button", { name: "travel", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Travel to Viridia", exact: true })
+    .click();
+  await expect(page.locator(".do-location")).toContainText("VIRIDIA");
+  await page
+    .locator(".do-viewport canvas")
+    .screenshot({ path: info.outputPath("builds-viridia.png") });
+  await page
+    .getByRole("button", { name: "Return to Dinosaur Island", exact: true })
+    .click();
+  await expect(page.locator(".do-location")).toContainText("DINOSAUR ISLAND");
+  await page
+    .locator(".do-viewport canvas")
+    .screenshot({ path: info.outputPath("builds-island-return.png") });
+  const blocks = await page.evaluate(
+    (key) =>
+      (JSON.parse(localStorage.getItem(key)!) as { blocks: unknown[] }).blocks,
+    SAVE,
+  );
+  expect(blocks).toEqual(world.blocks);
+});
+test("Dino stationary mountain exposure advances while healthy camp remains silent", async ({
+  browser,
+}) => {
+  const world = createDinoState(
+    {
+      players: [
+        {
+          id: "local-explorer",
+          displayName: "Explorer",
+          isHost: true,
+          connected: true,
+          score: 0,
+        },
+      ],
+      now: Date.now(),
+      random: () => 0.5,
+    },
+    "11111111-1111-4111-8111-111111111111",
+  );
+  world.time = 6;
+  Object.assign(world.players["local-explorer"]!, { x: 8, y: 1, z: -15 });
+  const exposed = await browser.newContext();
+  const mountain = await exposed.newPage();
+  await mountain.addInitScript(
+    ({ key, state }) => localStorage.setItem(key, state),
+    { key: SAVE, state: JSON.stringify(world) },
+  );
+  await mountain.goto("/?play=dino-odyssey");
+  await expect(mountain.locator(".do-viewport canvas")).toBeVisible({
+    timeout: 20000,
+  });
+  await expect
+    .poll(async () => (await position(mountain)).health)
+    .toBeLessThan(99);
+  expect((await position(mountain)).x).toBe(8);
+  expect((await position(mountain)).z).toBe(-15);
+  await exposed.close();
+  Object.assign(world.players["local-explorer"]!, { x: 0, y: 1, z: 5 });
+  const safe = await browser.newContext();
+  const camp = await safe.newPage();
+  await camp.addInitScript(
+    ({ key, state }) => localStorage.setItem(key, state),
+    { key: SAVE, state: JSON.stringify(world) },
+  );
+  await camp.goto("/?play=dino-odyssey");
+  await expect(camp.locator(".do-viewport canvas")).toBeVisible({
+    timeout: 20000,
+  });
+  await camp.waitForTimeout(1000);
+  expect((await position(camp)).health).toBe(100);
+  const sequence = await camp.evaluate(
+    (key) =>
+      (
+        JSON.parse(localStorage.getItem(key)!) as {
+          players: Record<string, { sequence: number }>;
+        }
+      ).players["local-explorer"]!.sequence,
+    SAVE,
+  );
+  expect(sequence).toBe(0);
+  await safe.close();
 });

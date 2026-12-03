@@ -1,3 +1,5 @@
+import { dinoSheltered } from "./activity";
+import { respawnDinoPlayer } from "./shared-simulation";
 import type { DinoCommand, DinoWorld, DinoPlayer } from "@team-arcade/shared";
 import {
   CREATURES,
@@ -42,44 +44,12 @@ export function step(
   p: DinoPlayer,
   dt: number,
   input: Extract<DinoCommand, { type: "dino.input" }>,
-  worldDt: number,
 ) {
   moveDinoPlayer(world, p, dt, input);
   const swim = p.x > 12 && !p.planet;
   if (p.form === "mosasaurus" && !swim && !p.planet) p.health -= dt * 2;
   const frozen = world.time < world.freezeUntil;
-  const safeCamp = !p.planet && Math.hypot(p.x, p.z - 4) < 6;
   if (!frozen) {
-    for (const enemy of world.enemies)
-      if (
-        enemy.hp <= 0 &&
-        enemy.respawnAt !== undefined &&
-        world.time >= enemy.respawnAt
-      ) {
-        enemy.hp =
-          enemy.id === "titan" ? 300 : enemy.id === "guardian" ? 70 : 40;
-        delete enemy.respawnAt;
-      }
-    for (const enemy of world.enemies.filter(
-      (e) => e.planet === p.planet && e.hp > 0,
-    )) {
-      const d = dinoDistance(enemy, p);
-      enemy.cooldown = Math.max(0, enemy.cooldown - worldDt);
-      if (!safeCamp && d < (enemy.id === "titan" ? 14 : 7) && d > 1.4) {
-        enemy.x += ((p.x - enemy.x) / d) * worldDt * 1.5;
-        enemy.z += ((p.z - enemy.z) / d) * worldDt * 1.5;
-        enemy.y = terrainHeight(enemy.x, enemy.z, enemy.planet);
-      }
-      if (
-        !safeCamp &&
-        d < (enemy.id === "titan" ? 3.5 : 1.9) &&
-        enemy.cooldown === 0
-      ) {
-        p.health -= enemy.id === "titan" ? 20 : 8;
-        enemy.cooldown = 1.5;
-        p.message = "A dinosaur bumped you! Defend with your sword, or escape.";
-      }
-    }
     if (dinoDistance(p, dinoHazardPosition(world.time, p.planet)) < 1.5) {
       p.health -= dt * 12;
       p.message = "Watch the moving rock hazard! Dodge, jump or freeze time.";
@@ -88,33 +58,14 @@ export function step(
       p.health -= dt * 1.8;
       if (Math.sin(world.time / 3) > 0.6) p.health -= dt * 5;
     }
-    const sheltered =
-      Number.isFinite(dinoCeiling(p.x, p.z, p.planet)) ||
-      world.blocks.some(
-        (b) =>
-          b[5] === p.planet &&
-          Math.abs(b[0] - p.x) < 1 &&
-          Math.abs(b[2] - p.z) < 1 &&
-          b[1] > p.y + 1.7,
-      );
+    const sheltered = dinoSheltered(world, p);
     if (!p.planet && !sheltered && Math.sin(world.time / 6) > 0.85 && p.z < -10)
       p.health -= dt * 3;
   }
   p.health = Math.min(100, p.health + dt * (p.planet ? 0.3 : 1.2));
   p.freeze = Math.max(0, world.freezeUntil - world.time);
   p.recharge = Math.max(0, p.recharge - dt);
-  if (p.health <= 0) {
-    Object.assign(p, p.checkpoint, {
-      health: 100,
-      planet: false,
-      form: "human",
-      vehicle: null,
-      race: null,
-      vy: 0,
-    });
-    p.message =
-      "You woke safely at your latest waystone. Your discoveries are safe.";
-  }
+  respawnDinoPlayer(p);
   if (p.form === "human" && !p.planet) {
     const trail = p.quests.velociraptor ?? 0;
     const marker = SITES.find((s) => s.id === `trail${trail}`);
@@ -200,7 +151,7 @@ export function moveDinoPlayer(
   dt: number,
   input: DinoMovementInput,
 ): void {
-  if (input.jump && p.grounded && p.x <= 12) {
+  if (input.jump && p.grounded && !(p.x > 12 && !p.planet)) {
     p.vy = p.form === "human" ? 6.5 : CREATURES[p.form].jump;
     p.grounded = false;
   }

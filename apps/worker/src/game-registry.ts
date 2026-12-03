@@ -76,7 +76,7 @@ function adapter<S, C>(definition: {
 export const GAME_REGISTRY = {
   "dino-odyssey": adapter({
     create: context => createDinoState(context, crypto.randomUUID()), schema: dinoCommandSchema,
-    command: (state, command, actor, now) => handleDinoCommand(state, command, actor, now),
+    command: (state, command, actor, now, _random, _isHost, players) => handleDinoCommand(state, command, actor, now, players.filter(player => player.connected).map(player => player.id)),
     advance: () => { throw new GameRuleError("INVALID_PHASE", "Explore using the adventure controls."); },
     store: state => ({ gameId: "dino-odyssey", state }),
     project: (state, viewer) => ({ gameId: "dino-odyssey", phase: "playing", public: getDinoPublicView(state), private: getDinoPrivateView(state, viewer.playerId) })

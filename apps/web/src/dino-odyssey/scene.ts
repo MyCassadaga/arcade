@@ -1,3 +1,4 @@
+import { DinoBuildLayer } from "./build-layer";
 import * as T from "three";
 import type {
   DinoPrivateView,
@@ -67,7 +68,6 @@ export function createDinoScene(host: HTMLElement, get: () => SceneState) {
   const world = new T.Group();
   scene.add(world);
   let lastPlanet: boolean | undefined;
-  let lastEdits = "";
   let lastRemoved = "";
 
   const actors = new Map<
@@ -76,8 +76,8 @@ export function createDinoScene(host: HTMLElement, get: () => SceneState) {
   >();
   const rings = new T.Group();
   scene.add(rings);
-  const edits = new T.Group();
-  scene.add(edits);
+  const builds = new DinoBuildLayer();
+  scene.add(builds.group);
   const obstacles = new T.Group();
   scene.add(obstacles);
   const npcModels = new Map<string, T.Group>();
@@ -165,30 +165,7 @@ export function createDinoScene(host: HTMLElement, get: () => SceneState) {
       scene.fog = new T.Fog(p.planet ? "#827299" : "#a4d9dc", 35, 85);
       renderer.setClearColor(p.planet ? "#827299" : "#a4d9dc");
     }
-    const editKey = JSON.stringify(v.blocks);
-    if (editKey !== lastEdits) {
-      lastEdits = editKey;
-      edits.clear();
-      for (const b of v.blocks)
-        if (b[5] === p.planet)
-          voxel(
-            edits,
-            {
-              wood: "#be925d",
-              stone: "#9aabac",
-              glass: "#8fd4d5",
-              lamp: "#ffe8a1",
-              cage: "#727e70",
-            }[b[3]],
-            b[0],
-            b[1] + 0.5,
-            b[2],
-            0.98,
-            0.98,
-            0.98,
-            b[3] === "lamp",
-          );
-    }
+    builds.update(v.blocks, p.planet);
     const removedKey = JSON.stringify(v.removed) + p.planet;
     if (removedKey !== lastRemoved) {
       lastRemoved = removedKey;

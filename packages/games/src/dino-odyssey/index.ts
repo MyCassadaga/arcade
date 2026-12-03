@@ -9,6 +9,7 @@ import type {
 import { CREATURES, RECIPES, terrainHeight, RACE_POINTS } from "./content";
 import { fail, has, count, add, near } from "./helpers";
 import { step } from "./movement";
+import { advanceDinoShared } from "./shared-simulation";
 import { act } from "./interactions";
 export * from "./content";
 export * from "./state";
@@ -18,6 +19,7 @@ export function handleDinoCommand(
   raw: DinoCommand,
   actor: string,
   now: number,
+  connectedIds?: readonly string[],
 ): GameResult<DinoWorld> {
   const command = dinoCommandSchema.parse(raw);
   if (command.gameInstanceId !== state.gameInstanceId)
@@ -30,12 +32,7 @@ export function handleDinoCommand(
   const p = world.players[actor]!;
   if (command.type === "dino.input") {
     // Server elapsed time is a budget, never a client position. Long idle periods do not cause offline damage.
-    const sharedDuration = Math.min(
-      0.25,
-      Math.max(0, (now - world.lastAt) / 1000),
-    );
-    world.time += sharedDuration;
-    world.lastAt = now;
+    advanceDinoShared(world, now, connectedIds);
     const duration = Math.min(
       command.duration / 1000,
       Math.max(0, (now - p.lastAt) / 1000),
@@ -43,13 +40,7 @@ export function handleDinoCommand(
     );
     for (let remaining = duration; remaining > 0.0001;) {
       const dt = Math.min(0.025, remaining);
-      step(
-        world,
-        p,
-        dt,
-        command,
-        duration > 0 ? (dt * sharedDuration) / duration : 0,
-      );
+      step(world, p, dt, command);
       remaining -= dt;
     }
   } else if (command.type === "dino.morph") {
@@ -177,3 +168,5 @@ export function getDinoPrivateView(world: DinoWorld, id: string) {
 }
 
 export { predictDinoPlayer, type DinoMovementInput } from "./movement";
+
+export { dinoNeedsSimulation } from "./activity";
