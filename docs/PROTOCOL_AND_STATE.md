@@ -159,3 +159,21 @@ Older Borrowed Identity rooms store the original progress as flat fields with no
 `POST /api/rooms/:code/two-truths/deck` accepts JSON `{gameInstanceId, phaseNonce, requestId, deck}` under a 32,768-byte streamed limit and bearer session. The versioned deck has 1–7 generic unique respondent names and each has two truths, one lie, server-only lieSource. Statement limit is 180 UTF-16 units and 720 JSON-encoded UTF-8 bytes. One validated import seals setup and increments nonce. Responses contain only accepted/status or generic errors. Concurrent replacement and stale/wrong-instance imports reject. Import receipts contain a SHA-256 digest, not deck text.
 
 Setup public state contains readiness/names but no statements. Guessing exposes only current subject/triple, counts and scores. Private state contains only the viewer's eligibility, locked status and selection. Reveal adds the current lie option/points; final results contain standings, not the full deck. No provenance, future rounds or another player's unrevealed guess is projected. All host and ordinary viewers use the same whitelist. Worst-case UTF-8 state envelopes are tested below 4,096 bytes.
+
+## Dino Odyssey
+
+Strict `dino.input`, `dino.act`, `dino.morph`, `dino.craft`, `dino.build` and
+`dino.race` variants carry a UUID adventure instance and per-seat monotonic sequence.
+Authenticated socket identity supplies the actor. Bounded directional/rise/run/jump
+intent and at most 250ms duration are intersected with trusted server elapsed time;
+fixed substeps resolve terrain/blocks, species/vehicle movement, damage and checkpoints.
+The shared adventure clock advances once per elapsed wall-time interval across
+senders, without offline catch-up. Other player inventories, unlocks, quest progress
+and health are excluded from public actors. Builds are capped at 96 and owner removal
+returns materials; all player state remains in the existing atomic game JSON and
+request ledger. No Designer Lab command is accepted over the room transport.
+
+Zero-input Dino encounter steps are passive simulation: they preserve the existing
+client idle deadline, server `last_seen_at` and room `lastActivityAt`. Real movement
+and explicit actions retain ordinary activity handling. Stale/rejected Dino commands
+and recognized duplicate requests return the actor's current authoritative snapshot.

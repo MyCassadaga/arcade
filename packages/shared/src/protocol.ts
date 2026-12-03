@@ -1,3 +1,4 @@
+import { dinoCommandSchema, type DinoPublicView, type DinoPrivateView } from "./dino-odyssey";
 import { ghostCircuitExecuteSchema, ghostCircuitSelectSchema, type GhostCircuitPublicView } from "./ghost-circuit";
 import { starGardenCommandSchema } from "./star-garden";
 import type { StarGardenPhase, StarGardenPublicView, StarGardenPrivateView } from "./star-garden";
@@ -223,6 +224,7 @@ export const shirtFightCommandSchema = z.discriminatedUnion("type", [
 export type ShirtFightCommand = z.infer<typeof shirtFightCommandSchema>;
 
 export const gameCommandSchema = z.union([
+  dinoCommandSchema,
   twoTruthsCommandSchema,
   ghostCircuitExecuteSchema,
   ghostCircuitSelectSchema,
@@ -292,7 +294,7 @@ export interface RoomView {
 }
 
 export interface GameViewerState {
-  gameId: "two-truths" | "ghost-circuit" | "star-garden" | "who-said-that" | "impostor" | "categories" | "afterprint" | "shirt-fight" | "system-crawl";
+  gameId: "dino-odyssey" | "two-truths" | "ghost-circuit" | "star-garden" | "who-said-that" | "impostor" | "categories" | "afterprint" | "shirt-fight" | "system-crawl";
   phase: string;
   public: unknown;
   private?: unknown;
@@ -457,6 +459,7 @@ export interface ShirtFightPrivateView {
 }
 
 export type TypedGameViewerState =
+  | { gameId: "dino-odyssey"; phase: "playing"; public: DinoPublicView; private: DinoPrivateView }
   | { gameId: "two-truths"; phase: "setup" | "guessing" | "reveal" | "gameResults"; public: TwoTruthsPublicView; private: TwoTruthsPrivateView }
   | { gameId: "ghost-circuit"; phase: "playing"; public: GhostCircuitPublicView; private: { canExecute: boolean } }
   | { gameId: "star-garden"; phase: StarGardenPhase; public: StarGardenPublicView; private: StarGardenPrivateView }

@@ -1,4 +1,5 @@
 export const GAME_CATALOG = [
+  { id: "dino-odyssey", name: "Dino Odyssey", description: "Explore, become six dinosaurs, build and journey beyond your island.", duration: "Adventure", playerRange: "1–4 players", icon: "dino", playMode: "single-player", availability: "public" },
   { id: "ghost-circuit", name: "Ghost Circuit", description: "Rewire a stolen identity. Extract the archive, then improve your escape.", duration: "5–10 min", playerRange: "1 player", icon: "ghost", playMode: "single-player", availability: "public" },
   {
     id: "who-said-that",

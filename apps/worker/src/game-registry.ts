@@ -1,3 +1,5 @@
+import { createDinoState, handleDinoCommand, getDinoPublicView, getDinoPrivateView } from "@team-arcade/games";
+import { dinoCommandSchema, type DinoWorld } from "@team-arcade/shared";
 import { createTwoTruthsState, handleTwoTruthsCommand, getTwoTruthsPublicView, getTwoTruthsPrivateView, type TwoTruthsState } from "@team-arcade/games";
 import { twoTruthsCommandSchema, type PlayerView } from "@team-arcade/shared";
 import { createGhostCircuitState, handleGhostCircuitCommand, getGhostCircuitPublicView, type GhostCircuitState } from "@team-arcade/games";
@@ -24,6 +26,7 @@ import {
 import type { z } from "zod";
 
 interface PartyStates {
+  "dino-odyssey": DinoWorld;
   "two-truths": TwoTruthsState;
   "ghost-circuit": GhostCircuitState;
   "star-garden": StarGardenState;
@@ -71,6 +74,13 @@ function adapter<S, C>(definition: {
 }
 
 export const GAME_REGISTRY = {
+  "dino-odyssey": adapter({
+    create: context => createDinoState(context, crypto.randomUUID()), schema: dinoCommandSchema,
+    command: (state, command, actor, now) => handleDinoCommand(state, command, actor, now),
+    advance: () => { throw new GameRuleError("INVALID_PHASE", "Explore using the adventure controls."); },
+    store: state => ({ gameId: "dino-odyssey", state }),
+    project: (state, viewer) => ({ gameId: "dino-odyssey", phase: "playing", public: getDinoPublicView(state), private: getDinoPrivateView(state, viewer.playerId) })
+  }),
   "two-truths": adapter({
     create: context => createTwoTruthsState(context, crypto.randomUUID()), schema: twoTruthsCommandSchema,
     command: (state, command, actor, _now, random, isHost, players) => handleTwoTruthsCommand(state, command, actor, isHost, players, random),
@@ -135,6 +145,7 @@ export function isRegisteredGame(id: string): id is PartyGameId {
 
 export function bindGame(game: StoredPartyGame): BoundAdapter {
   switch (game.gameId) {
+    case "dino-odyssey": return GAME_REGISTRY[game.gameId].bind(game.state);
     case "two-truths": return GAME_REGISTRY[game.gameId].bind(game.state);
     case "ghost-circuit": return GAME_REGISTRY[game.gameId].bind(game.state);
     case "star-garden": return GAME_REGISTRY[game.gameId].bind(game.state);

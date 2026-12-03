@@ -9,3 +9,4 @@ export * from "./shirt-fight";
 export * from "./star-garden";
 
 export * from "./ghost-circuit";
+export * from "./dino-odyssey";

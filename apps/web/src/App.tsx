@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
+const DinoLocal = lazy(() => import("./dino-odyssey/DinoLocal").then(module => ({default:module.DinoLocal})));
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import {
   PUBLIC_GAME_CATALOG,
   SINGLE_PLAYER_GAME_CATALOG,
@@ -31,6 +32,8 @@ export function App() {
   const [inviteCode, setInviteCode] = useState(initialRoute.inviteCode);
   const [soloGameId, setSoloGameId] = useState<SoloGameId | null>(initialRoute.soloGameId);
   const [entryError, setEntryError] = useState<string | null>(null);
+
+  if (new URLSearchParams(window.location.search).get("play") === "dino-odyssey") return <Suspense fallback={<main>Opening Dinosaur Island…</main>}><DinoLocal /></Suspense>;
 
   if (resumeSession) {
     const resumeIsSolo = soloGameId !== null;
@@ -116,6 +119,7 @@ function EntryScreen({ initialCode, initialError, onRoomSession, onSoloSession }
   };
 
   const launchSolo = async (gameId: SoloGameId) => {
+    if (gameId === "dino-odyssey") { window.location.assign("/?play=dino-odyssey"); return; }
     setSoloError(null);
     setSoloSubmitting(gameId);
     try {
@@ -284,7 +288,7 @@ export function Lobby({ session, soloGameId, onLeave }: {
 
   return (
     <main
-      className={`lobby-shell ${game?.gameId === "system-crawl" ? "system-crawl-room" : ""} ${soloGameId || game?.gameId === "afterprint" ? "afterprint-room" : ""} ${game?.gameId === "shirt-fight" ? "shirt-fight-room" : ""} ${game?.gameId === "star-garden" ? "star-garden-room" : ""} ${game?.gameId === "ghost-circuit" ? "ghost-circuit-room" : ""}`}
+      className={`lobby-shell ${game?.gameId === "system-crawl" ? "system-crawl-room" : ""} ${soloGameId || game?.gameId === "afterprint" ? "afterprint-room" : ""} ${game?.gameId === "shirt-fight" ? "shirt-fight-room" : ""} ${game?.gameId === "star-garden" ? "star-garden-room" : ""} ${game?.gameId === "ghost-circuit" ? "ghost-circuit-room" : ""} ${game?.gameId === "dino-odyssey" ? "dino-odyssey-room" : ""}`}
       style={{ "--arcade-viewport-height": `${viewportHeight}px` } as CSSProperties}
     >
       <header className="lobby-header">
@@ -492,6 +496,7 @@ function readInitialRoute(): InitialRoute {
   if (inviteCode) return { inviteCode, session: readStoredSession(inviteCode), soloGameId: null };
 
   const requestedGameId = params.get("play");
+  if (requestedGameId === "dino-odyssey") return { inviteCode: "", session: null, soloGameId: null };
   const soloGame = SINGLE_PLAYER_GAME_CATALOG.find((game) => game.id === requestedGameId);
   if (soloGame) {
     const pointer = safeStorage.getItem(soloRoomPointerStorageKey(soloGame.id)) ?? "";

@@ -184,3 +184,22 @@ Only the latest replay and aggregate counts persist per played contract, bounded
 ### Two Truths and a Lie
 
 The additive `two-truths` registry adapter starts in empty setup. A bounded same-origin bearer-authenticated POST imports an assistant-prepared private JSON deck into existing game JSON, returning receipt-only status. It uses a 64-entry `two-truths-receipts` key in the existing table, storing import digests rather than duplicate plaintext. Body/auth/hash awaits precede a fresh host/expiry/instance check and atomic commit. No migration or new provider is needed. New seats may join while this game remains in setup, with admission rechecked transactionally; Begin closes admission, freezes all 1–12 connected authenticated seat IDs, and builds rounds only for matching respondents from the 1–7 record deck (at least one match required). Nonrespondents start at −1 in game and room scores, committed atomically with Begin and its receipt; respondents start at 0. The frozen roster can guess except on its own subject round; server-owned shuffled rounds, nonce-gated commands and scoring persist before broadcast. Hosts get no privileged answer projection. The React importer forwards opaque file bytes without parsing, previewing or storing them. See [private import handoff](spec/two-truths/PRIVATE_IMPORT.md).
+
+### Dino Odyssey
+
+`dino-odyssey` adds an isolated pure adventure engine in `packages/games/src/dino-odyssey`
+and strict shared intent/action schemas. Existing authenticated room commands, typed
+registry projection and transactional SQLite game JSON persist a small shared world
+with individual unlocks, inventory, quests, health and transformations. A per-seat
+sequence rejects stale/reordered actions; server elapsed-time budgets and fixed
+substeps bound movement. No browser-supplied position, new provider, migration,
+game-specific table or perpetual server simulation alarm is introduced. The public
+projection exposes visible actors/builds/hazards; each private view contains only its
+owner's progress.
+
+Direct solo play and the explicitly isolated Designer Lab use the same engine in the
+browser, with separate versioned validated save/backup keys. Solo clocks rebase on
+resume; lab edits have no room protocol and cannot mutate ordinary saves. The
+Three.js scene and local adapter load only when Dino Odyssey is opened. Other game
+screens and room lifecycles retain their existing paths. See
+[the miniature adventure map](GAME_SPEC_DINO_ODYSSEY.md).
