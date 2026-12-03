@@ -7,7 +7,7 @@ Canonical source: owner request and mounted-rider corrections in Codex chat
 first video game” and approved the supplied direction with “Yes, use this look.”
 The primary `/root` supplied the direct Work-authorized handoff to sole implementation
 owner `/root/implementation` (native `pw_worker`), on `codex/reindeer-dash`, base
-`6085f50`. No GitHub issue was posted; none was requested. The primary owns asset
+`6085f50`. PR: [#53](https://github.com/MyCassadaga/arcade/pull/53). No GitHub issue was posted; none was requested. The primary owns asset
 sourcing, runtime validation and release/review coordination. This local record is
 the canonical continuation record until linked into an owner-authorized tracker.
 No push, publication, production or release action is authorized in this lane.
@@ -85,7 +85,7 @@ exchange partners. Race settings/capacity are created before invitations, persis
 in room metadata/game JSON and retain twelve-seat fallback for historical rooms.
 No new backend, transport, store, Worker binding or SQLite table is introduced.
 
-The room sends compact timestamped race frames at at most 10 Hz during connected
+The room sends compact timestamped race frames at most 10 Hz during connected
 play. Full roster/settings projections occur at setup/reconnect, not per-frame.
 One-second Durable Object alarms are the recovery fallback when no live timer
 runs; overdue fixed steps restore neutral progression, falls and finish state.
@@ -109,58 +109,73 @@ Missing models are shown as an explicit loading gap; no character substitutes.
 
 ## Evidence and invalidation index
 
-- E1: focused `packages/games/src/reindeer-dash/index.test.ts`: deterministic
-  difficulties, 100-rider/ten-team bounds, unequal-team finish equality, split
-  accounting, chunked/evicted neutral recovery equality, active-input stale/flood
-  rejection, bot/watcher capacity, readiness and strict protocol.
-- E2: `apps/worker/test/reindeer-dash.integration.test.ts`: existing 12-seat rooms,
-  configured room caps/invalid settings, 100 WebSocket seats/compact frames,
-  host-only settings, immutable admission cap, active rider input, eviction/recovery,
-  identity retention and same-room rematch.
-- E3: typecheck/lint/build — record command outcomes in continuation below.
-- E4: actual desktop/phone captures and motion comparison against opened reference:
-  pending primary validation and asset delivery. No visual PASS is claimed.
-- E5: required CI and independent HIGH final review: pending primary coordination.
+Candidate: `codex/reindeer-dash`, base `6085f50`; implementation/source commit
+`4bd251bbbabfabe8e0ab18f35a4550ac9197f948`, followed by the bounded matching-drive
+error handling, duplicate-rank correction and bounded jump-edge retry plus this record. Primary owns the
+final commit and exact-SHA review of [PR #53](https://github.com/MyCassadaga/arcade/pull/53).
+No implementation owner review, CI or release approval is claimed here.
 
-Engine/protocol/Worker changes invalidate E1/E2 as applicable; rendering/assets/UI
-changes invalidate affected E4 captures; dependency changes invalidate affected E3
-and CI. Unchanged evidence is reused, with its original candidate footprint.
+| Evidence | Result and footprint |
+| --- | --- |
+| E1 — focused unit checks | **72 passed / eight files**, followed by **22 passed / two affected client files** after the additional jump-edge regression (other footprints unchanged): authoritative game rules; selected-rider controls/readiness; App entry; socket state; shared protocol; room model; posed preview/continuous handoff math; actual GLB binary rig bindings. Command: `npm run test:unit -- packages/games/src/reindeer-dash/index.test.ts apps/web/src/games/reindeer-dash/assets.test.ts apps/web/src/games/reindeer-dash/presentation.test.ts apps/web/src/ReindeerDashScreen.test.tsx apps/web/src/App.test.tsx apps/web/src/useRoomSocket.test.ts packages/shared/src/protocol.test.ts apps/worker/test/room-model.test.ts`. Local logs: `.wrangler/reindeer-qa/unit.log` and `.wrangler/reindeer-qa/client-final.log`. |
+| E2 — Worker integration | **Five passed**: capacity/legacy compatibility, 100 authenticated seats and ten active input streams, host/active-leg authority, durable recovery/rematch, and terminal results published by quiet reconciliation. Command: `npm run test:worker -- apps/worker/test/reindeer-dash.integration.test.ts`. Local log: `/tmp/reindeer-worker.log`. Reused for the final client-only corrections: Worker/core/protocol/dependency footprint is unchanged. |
+| E3 — rapid candidate checks | `npm run typecheck` and `npm run lint` **passed**; logs under `.wrangler/reindeer-qa/`. Worker dry-run build **passed** and produced the isolated artifact used below. The final current-SHA broad build/test authority remains required CI. |
+| E4 — real 100-WebSocket race | **PASS, 89.635 s**, with no fixture or time acceleration: 7,820 inputs, 105 expected transition/stale rejections, 79,300 delivered frames, maximum 3,414 bytes. All 100 rider identities and all 100 legs observed; all 100 clients received results and entered fresh same-room rematch. All ten teams finished at 79.700 s with identical held inputs. [Full result](evidence/load-results.json); [source/artifact hashes and environment](evidence/load-source-hashes.json). Procedure: `node scripts/reindeer-dash-load.mjs http://127.0.0.1:8881` against a frozen external Wrangler dry-run copy with fresh local state and observability disabled. Script permits loopback targets only. |
+| E5 — actual visual/motion QA | Primary owns the portable files under `evidence/`, latest Chrome relay walkthrough, desktop/phone/tablet captures and comparison against the opened approved concept. The worker opened the reference and actual captures during corrections. New rig bindings and rendering changes invalidate older rigid-leg/camera/material captures. Functional checks do not establish visual acceptance. |
+| E6 — required CI and independent review | Pending primary coordination on the final exact candidate SHA. No fabricated CI URL or self-review substitute. |
 
-## Bounded corrections and evidence
+The earlier live-source load confirmation was interrupted by two recorded Wrangler
+reloads and is **not** a current PASS. The frozen run removed that invalidation
+source and completed. Its Worker/core/lockfile hashes match the source commit;
+subsequent alert/rank changes affect only the client, so its transport, physics,
+capacity, persistence and terminal/rematch evidence remain valid.
 
-- Primary runtime findings: first capture `/private/tmp/rdart/first-course.png`
-  exposed missing actor faces (single GLTF material wrongly converted to an
-  ungrouped array), a second check exposed React clearing an imperative canvas
-  when a loading string became empty. Corrected material-shape preservation and
-  dedicated always-mounted canvas hosts; no visual PASS inferred.
-- Compared first actual capture side by side with the approved reference. Removed
-  occluding procedural mountain walls and cone-stack trees; integrated supplied
-  alpine horizon, natural instanced spruce, PBR snow, low banks, groomed/hoof-marked
-  curved track, a genuinely reflected lake, closer offset chase camera and warm
-  village. Scenic curvature maps the same canonical progress/lane for every rider
-  and obstacle and leaves collision authority unchanged. New captures required.
-- Primary clarified the existing finish-medal requirement: center the own finished
-  team’s medal/chain until all teams finish. Added the supplied transparent medal,
-  named team assignments and own order before countdown, actual selected GLB
-  preview, and shareable artwork title/create/join path `/reindeer-dash`.
-- E1/control evidence: ten focused engine/control tests passed; E2: all three real
-  Worker tests passed including 100 simultaneous WebSocket seats and compact
-  frames under4KiB. The initial load run identified repeated static member IDs in
-  frames (~6.2KiB); the corrected transport retains membership in setup state and
-  sends only changing fields. No assertion was weakened.
-- Directly affected entry/protocol/room model plus game/control tests: 36 passed.
-  Catalog expectation was updated to include the authorized public game.
-- Typecheck passed; lint passed before the final input-backpressure regression and
-  scenery update. Final checks are pending below. CI/review stay with the primary.
-- Drive requests now allow only one unacknowledged input, expire server-side after
- 250ms, and do not multiply 10Hz frame fanout. Three.js is lazy-loaded only for
- previews/racing and leaves other games’ initial runtime independent of its chunk.
+Engine/protocol/Worker changes invalidate affected E1/E2/E4 evidence; asset,
+rendering, layout or client-state changes invalidate affected E5 captures. Build
+or dependency changes invalidate affected checks and CI. Unchanged evidence keeps
+its original identity; a new commit still requires current-SHA CI and independent
+review.
 
-## Continuation
+## Bounded corrections and continuation
 
-Implementation is in progress on the authorized worktree. Assets, real runtime
-QA, required CI and independent review remain external to this implementation
-lane. No release-ready or product-complete claim is made. Primary may continue
-local preview validation, supply final assets and request in-scope corrections.
-Role invocation count in this lane: one native pw_worker. Designer invoked by
-primary; review not invoked here. Cost/tokens not exposed; unmeasured.
+- Dedicated race-room metadata preserves the 1–100 creation cap while regular
+  twelve-seat rooms can return to other games; other games keep existing admission.
+- A quiet input/reconnect reconciliation can finish a race before the next timer.
+  Terminal transitions now publish immediately after persistence, preventing a
+  permanently missing scoreboard. The direct DO regression covers that ordering.
+- Shared 900 ms / 1.6 m jump physics samples altitude and interpolated lane at the
+  actual obstacle crossing, using obstacle dimensions and common mount clearance.
+  Late takeoff and landing collide; an apex clears. Human and bot stats are equal.
+- A short touch/Space edge retries for at most 280 ms until the same rider/leg
+  reports a newer authoritative jump. Blur, control changes, airborne/fall state
+  or expiry clear it; one tap cannot trigger another jump after landing. A sent
+  request alone does not count as applied. One outstanding drive bounds input
+  backpressure. Only expected stale/not-active errors for that exact drive
+  are quiet; setup, unknown and access errors remain visible. Ordered standings
+  retain one visible rank. Primary reported the latest real Chrome walkthrough
+  passed the alert/rank corrections; the final jump-edge client regression passed
+  afterward. Server, physics and load-test footprints remain unchanged.
+- Rendering preserves single/array GLTF material shape and uses dedicated React
+  canvas hosts. Actual posed visible mesh bounds exclude hidden attachments;
+  one scissored portrait in the same renderer makes face/hair/eyes inspectable.
+  The next two pairs preload and one cane follows a continuous moving-hand arc.
+  Five visible teams plus exchange partners remain within ten mounted actors.
+- The approved alpine composition uses supplied natural 3D models, a groomed
+  curved course, scattered layered spruce/outcrop pools, mapped distant shoreline,
+  and a physical ice plane projecting softened mirrored mountain/forest imagery.
+  The selected approach avoids an extra reflection render/context. The primary
+  corrected the mount meshes themselves; binary asset tests verify weighted
+  animated limbs/head on all coats and each elf's own body/clothing rig.
+
+Implementation is stable for primary candidate staging and independent HIGH
+review. Only the worker's isolated 8879/8881 test servers were stopped; the primary
+interactive 8787 preview was left running. No pushes, merges, publication,
+production access or deployment were performed by this lane. Resume this same
+implementation owner for bounded review corrections; do not reopen settled scope.
+Final visual acceptance, current-SHA CI and separate independent review are still
+primary-owned gates, not worker completion claims.
+
+Run cost: one native `pw_worker` implementation lane; designer invoked by primary;
+no reviewers invoked here. Focused checks repeated only after their source changes;
+one live-source load was invalidated by reloads and replaced with a frozen run.
+Tokens/cost and effective runtime model metadata were not exposed; unmeasured.

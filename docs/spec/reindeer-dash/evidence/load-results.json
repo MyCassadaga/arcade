@@ -1,0 +1,56 @@
+{
+  "result": "PASS",
+  "elapsedMs": 89635,
+  "clients": 100,
+  "teams": 10,
+  "inputs": 7820,
+  "staleInputs": 105,
+  "frames": 79300,
+  "maxFrameBytes": 3414,
+  "terminalClients": 100,
+  "inputActors": 100,
+  "visitedLegs": 100,
+  "rematchClients": 100,
+  "placements": [
+    {
+      "team": 1,
+      "timeMs": 79700
+    },
+    {
+      "team": 2,
+      "timeMs": 79700
+    },
+    {
+      "team": 3,
+      "timeMs": 79700
+    },
+    {
+      "team": 4,
+      "timeMs": 79700
+    },
+    {
+      "team": 5,
+      "timeMs": 79700
+    },
+    {
+      "team": 6,
+      "timeMs": 79700
+    },
+    {
+      "team": 7,
+      "timeMs": 79700
+    },
+    {
+      "team": 8,
+      "timeMs": 79700
+    },
+    {
+      "team": 9,
+      "timeMs": 79700
+    },
+    {
+      "team": 10,
+      "timeMs": 79700
+    }
+  ]
+}

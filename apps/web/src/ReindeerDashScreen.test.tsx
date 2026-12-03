@@ -134,6 +134,27 @@ describe("Reindeer rider controls", () => {
     expect(send).toHaveBeenLastCalledWith(expect.objectContaining({ jump: false }));
   });
 
+  it("retries a rejected first tap until authoritative takeoff and never jumps again after landing", async () => {
+    vi.useFakeTimers(); HTMLElement.prototype.setPointerCapture = vi.fn();
+    const send = vi.fn(() => true), game = fixture();
+    const props = { selfId: "self", isHost: true, connected: true, sendGame: send, playAgain: () => true, backToArcade: () => true };
+    const { rerender } = render(<ReindeerDashScreen game={game} {...props} />);
+    const jump = screen.getByRole("button", { name: "Jump ↑" });
+    fireEvent.pointerDown(jump, { pointerId: 1 }); fireEvent.pointerUp(jump, { pointerId: 1 });
+    await act(async () => { await vi.advanceTimersByTimeAsync(100); });
+    // A successful transport send can still be rejected as STALE_PHASE by the server.
+    expect(send).toHaveBeenLastCalledWith(expect.objectContaining({ jump: true }));
+    await act(async () => { await vi.advanceTimersByTimeAsync(100); });
+    expect(send).toHaveBeenLastCalledWith(expect.objectContaining({ jump: true }));
+    const airborne = { ...game, public: { ...game.public, serverTime: 4150, teams: game.public.teams.map(team => ({ ...team, jumpUntil: 5050 })) } };
+    rerender(<ReindeerDashScreen game={airborne} {...props} />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(100); });
+    expect(send).toHaveBeenLastCalledWith(expect.objectContaining({ jump: false }));
+    rerender(<ReindeerDashScreen game={{ ...airborne, public: { ...airborne.public, serverTime: 5100 } }} {...props} />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(100); });
+    expect(send).toHaveBeenLastCalledWith(expect.objectContaining({ jump: false }));
+  });
+
   it("combines keyboard steer/jump and neutralizes input on focus loss", async () => {
     vi.useFakeTimers();
     const send = vi.fn(() => true);

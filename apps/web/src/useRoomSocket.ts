@@ -148,8 +148,10 @@ export function useRoomSocket(
         } else if (serverMessage.type === "command.ack") {
           finishRequest(serverMessage.requestId);
         } else if (serverMessage.type === "error") {
+          const expectedDriveTransition = pendingDriveIdRef.current === serverMessage.requestId
+            && ["STALE_PHASE", "PLAYER_NOT_ACTIVE"].includes(serverMessage.payload.code);
           finishRequest(serverMessage.requestId);
-          setMessage(serverMessage.payload.message);
+          if (!expectedDriveTransition) setMessage(serverMessage.payload.message);
           if (["INVALID_SESSION", "ROOM_EXPIRED", "ROOM_NOT_FOUND"].includes(serverMessage.payload.code)) {
             fatal = true;
             setFatalSession(true);

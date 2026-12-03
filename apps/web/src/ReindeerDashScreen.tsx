@@ -159,17 +159,23 @@ export function ReindeerDashScreen({
     left: false,
     right: false,
     jump: false,
-    jumpPending: false,
   });
+  const jumpEdge = useRef<{ expiresAt: number; leg: number; baseline: number } | null>(null);
+  const queueJump = () => {
+    const { view: v, active: canDrive } = latest.current;
+    const rider = v.teams.find(t => t.members[t.leg] === selfId && t.finishedAt === null);
+    if (!canDrive || !rider || rider.jumpUntil > v.serverTime || rider.fallUntil > v.serverTime) return;
+    jumpEdge.current = { expiresAt: performance.now() + 280, leg: rider.leg, baseline: rider.jumpUntil };
+  };
   const sequence = useRef(Date.now() % 2147480000);
   useEffect(() => {
     const clear = () => {
+      jumpEdge.current = null;
       controls.current = {
         left: false,
         right: false,
         jump: false,
-        jumpPending: false,
-      };
+          };
     };
     const key = (event: KeyboardEvent, pressed: boolean) => {
       if (
@@ -185,7 +191,7 @@ export function ReindeerDashScreen({
       if (k === "arrowright" || k === "d") controls.current.right = pressed;
       if (k === " " || k === "arrowup") {
         controls.current.jump = pressed;
-        if (pressed && !event.repeat) controls.current.jumpPending = true;
+        if (pressed && !event.repeat) queueJump();
       }
     };
     const down = (e: KeyboardEvent) => key(e, true);
@@ -202,16 +208,17 @@ export function ReindeerDashScreen({
         clear();
         return;
       }
-      const sent = send({
+      const edge = jumpEdge.current;
+      if (edge && (edge.leg !== t.leg || performance.now() >= edge.expiresAt || t.jumpUntil > edge.baseline || t.jumpUntil > v.serverTime || t.fallUntil > v.serverTime)) jumpEdge.current = null;
+      send({
         type: "reindeer.input",
         gameInstanceId: v.gameInstanceId,
         race: v.race,
         leg: t.leg,
         seq: ++sequence.current,
         steer: Number(controls.current.right) - Number(controls.current.left),
-        jump: controls.current.jump || controls.current.jumpPending,
+        jump: controls.current.jump || jumpEdge.current !== null,
       });
-      if (sent) controls.current.jumpPending = false;
     }, 100);
     return () => {
       clearInterval(timer);
@@ -482,7 +489,7 @@ export function ReindeerDashScreen({
                   e.preventDefault();
                   e.currentTarget.setPointerCapture(e.pointerId);
                   controls.current[action] = true;
-                  if (action === "jump") controls.current.jumpPending = true;
+                  if (action === "jump") queueJump();
                 }}
                 onPointerUp={() => {
                   controls.current[action] = false;
@@ -537,10 +544,10 @@ function Standings({ view }: { view: ReindeerPublicView }) {
   );
   return (
     <ol className="rd-standings">
-      {sorted.map((t, i) => (
+      {sorted.map((t) => (
         <li key={t.id}>
           <strong>
-            {i + 1}. {t.name} · Team {t.id}
+            {t.name} · Team {t.id}
           </strong>
           <progress
             max={view.courseLength}
