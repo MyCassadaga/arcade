@@ -1,4 +1,5 @@
 export const GAME_CATALOG = [
+  { id: "reindeer-dash", name: "Reindeer Dash", description: "Ride the snowy North Pole trail and pass the candy cane in a Christmas relay.", duration: "2–4 min", playerRange: "1–100 players", icon: "reindeer", playMode: "room", availability: "public" },
   { id: "ghost-circuit", name: "Ghost Circuit", description: "Rewire a stolen identity. Extract the archive, then improve your escape.", duration: "5–10 min", playerRange: "1 player", icon: "ghost", playMode: "single-player", availability: "public" },
   {
     id: "who-said-that",

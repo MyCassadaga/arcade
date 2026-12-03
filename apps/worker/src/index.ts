@@ -67,7 +67,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       const response = await stub.fetch("https://room.internal/internal/create", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ roomCode, displayName: parsed.data.displayName })
+        body: JSON.stringify({ roomCode, ...parsed.data })
       });
       if (response.status !== 409) return response;
     }

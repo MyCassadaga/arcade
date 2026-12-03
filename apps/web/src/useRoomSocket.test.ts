@@ -220,3 +220,38 @@ describe("idle connection traffic and timeout", () => {
     expect(result.current.room).toMatchObject({ roomPhase: "playing", selectedGameId: "impostor" });
   });
 });
+
+
+describe("race input backpressure", () => {
+  it("quietly consumes expected drive transitions but preserves setup and unexpected errors", () => {
+    vi.stubGlobal("WebSocket", MockWebSocket);
+    const { result } = renderHook(() => useRoomSocket("ABCDE", "x".repeat(32), true));
+    const socket = MockWebSocket.instances[0]!; socket.readyState = MockWebSocket.OPEN;
+    act(() => { socket.dispatchEvent(new Event("open")); });
+    const drive = { type: "game.command" as const, requestId: "drive", payload: { command: { type: "reindeer.input" as const, gameInstanceId: "00000000-0000-4000-8000-000000000001", race: 1, leg: 0, seq: 1, steer: 0, jump: false } } };
+    for (const code of ["PLAYER_NOT_ACTIVE", "STALE_PHASE"]) {
+      act(() => { result.current.send(drive); });
+      act(() => { socket.dispatchEvent(new MessageEvent("message", { data: JSON.stringify({ type: "error", requestId: "drive", payload: { code, message: "Expected handoff transition" } }) })); });
+      expect(result.current.message).toBeNull(); expect(result.current.commandPending).toBe(false);
+    }
+    act(() => { result.current.send({ type: "game.command", requestId: "setup", payload: { command: { type: "reindeer.begin", gameInstanceId: "00000000-0000-4000-8000-000000000001" } } }); });
+    act(() => { socket.dispatchEvent(new MessageEvent("message", { data: JSON.stringify({ type: "error", requestId: "setup", payload: { code: "STALE_PHASE", message: "Selections are locked." } }) })); });
+    expect(result.current.message).toBe("Selections are locked.");
+    act(() => { result.current.send(drive); });
+    act(() => { socket.dispatchEvent(new MessageEvent("message", { data: JSON.stringify({ type: "error", requestId: "drive", payload: { code: "INVALID_COMMAND", message: "Unexpected input error." } }) })); });
+    expect(result.current.message).toBe("Unexpected input error.");
+  });
+
+  it("keeps only one unacknowledged drive input and releases it on acknowledgement", () => {
+    vi.stubGlobal("WebSocket", MockWebSocket);
+    const { result } = renderHook(() => useRoomSocket("ABCDE", "x".repeat(32), true));
+    const socket = MockWebSocket.instances[0]!; socket.readyState = MockWebSocket.OPEN;
+    act(() => { socket.dispatchEvent(new Event("open")); });
+    const input = (requestId: string, seq: number) => ({ type: "game.command" as const, requestId, payload: { command: { type: "reindeer.input" as const, gameInstanceId: "00000000-0000-4000-8000-000000000001", race: 1, leg: 0, seq, steer: 0, jump: false } } });
+    act(() => { expect(result.current.send(input("drive-1", 1))).toBe(true); });
+    act(() => { expect(result.current.send(input("drive-2", 2))).toBe(false); });
+    act(() => { socket.dispatchEvent(new MessageEvent("message", { data: JSON.stringify({ type: "command.ack", requestId: "drive-1", payload: { accepted: true } }) })); });
+    act(() => { expect(result.current.send(input("drive-3", 3))).toBe(true); });
+    expect(socket.send).toHaveBeenCalledTimes(3);
+  });
+});

@@ -20,6 +20,7 @@
     "test:unit": "vitest run --config vitest.config.ts",
     "test:worker": "npm run build --workspace @team-arcade/web && vitest run --config apps/worker/vitest.config.ts",
     "test:e2e": "playwright test",
+    "test:reindeer-load": "node scripts/reindeer-dash-load.mjs",
     "typecheck": "tsc -p packages/shared/tsconfig.json --pretty false && tsc -p packages/game-core/tsconfig.json --pretty false && tsc -p packages/games/tsconfig.json --pretty false && tsc -p apps/web/tsconfig.json --pretty false && tsc -p apps/worker/tsconfig.json --pretty false && tsc -p tests/e2e/tsconfig.json --pretty false",
     "deploy:dry-run": "npm run build --workspace @team-arcade/web && wrangler deploy --dry-run",
     "deploy": "npm run build --workspace @team-arcade/web && wrangler deploy"

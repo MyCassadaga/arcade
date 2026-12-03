@@ -159,3 +159,32 @@ Older Borrowed Identity rooms store the original progress as flat fields with no
 `POST /api/rooms/:code/two-truths/deck` accepts JSON `{gameInstanceId, phaseNonce, requestId, deck}` under a 32,768-byte streamed limit and bearer session. The versioned deck has 1–7 generic unique respondent names and each has two truths, one lie, server-only lieSource. Statement limit is 180 UTF-16 units and 720 JSON-encoded UTF-8 bytes. One validated import seals setup and increments nonce. Responses contain only accepted/status or generic errors. Concurrent replacement and stale/wrong-instance imports reject. Import receipts contain a SHA-256 digest, not deck text.
 
 Setup public state contains readiness/names but no statements. Guessing exposes only current subject/triple, counts and scores. Private state contains only the viewer's eligibility, locked status and selection. Reveal adds the current lie option/points; final results contain standings, not the full deck. No provenance, future rounds or another player's unrevealed guess is projected. All host and ordinary viewers use the same whitelist. Worst-case UTF-8 state envelopes are tested below 4,096 bytes.
+
+
+## Reindeer Dash v1
+
+Creation optionally carries strict `reindeerSettings` before invitations: capacity
+1–100, difficulty, up to ten teams, bounded bot fill target and separate allow/fill
+flags. Metadata preserves those settings with a twelve-seat fallback for old rooms.
+Admission rechecks human/watch seats plus racing bots inside the existing SQLite
+insertion transaction. Race rooms allow late watchers, keep the racing roster frozen,
+and restrict switching to other games; ordinary rooms retain their existing cap.
+
+`reindeer.select`, `reindeer.settings`, `reindeer.begin` and `reindeer.input` carry
+an instance UUID. Settings/begin require the live host; ready selections gate begin.
+The shared setup planner previews exactly the same balanced human/bot assignments
+that begin freezes. Settings cannot raise the creation-time admission cap. Inputs
+also carry race/leg, bounded increasing sequence, normalized steer and jump. Only
+the authenticated active rider may send input; input expires after250ms. Clients
+keep one outstanding drive request and retain a short jump tap until transmitted.
+
+The50ms fixed-step authority persists JSON through the existing game transaction.
+A live100ms timer sends `reindeer.frame` with timestamp/phase/finish and changing
+fields for at most ten teams; static member IDs/names remain in setup/reconnect
+projections. The client merges frames only into the matching instance and rejects
+older timestamps. One-second alarms restore neutral unattended progression after
+hibernation/eviction, including one recovery delay for each crossed obstacle.
+Rejected commands cannot rewind elapsed progress. Equal canonical course distance,
+instantaneous progress-preserving leg transitions and actual-member leg allocation
+preserve fairness for unequal teams. Completion retains final splits/placements;
+same-room rematch creates a fresh instance and preserves configured settings/seats.
