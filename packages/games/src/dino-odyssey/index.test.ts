@@ -443,3 +443,48 @@ describe("Dino authored cave geometry", () => {
     );
   });
 });
+
+describe("Dino supporting build and hurdle surfaces", () => {
+  it("lands on a placed platform, runs off and retains roof underside collision", () => {
+    const h = harness();
+    h.world.blocks = [[0, 1, 0, "wood", "a", false]];
+    Object.assign(h.world.players.a!, {
+      x: 0,
+      y: 3,
+      z: 0,
+      vy: -1,
+      grounded: false,
+    });
+    for (let i = 0; i < 6; i++) h.tick();
+    expect(h.world.players.a!).toMatchObject({ y: 2, grounded: true });
+    for (let i = 0; i < 5; i++) h.tick("a", { x: 1 });
+    expect(h.world.players.a!.x).toBeGreaterThan(0.75);
+    expect(h.world.players.a!.y).toBe(1);
+    Object.assign(h.world.players.a!, {
+      x: 0,
+      y: 1,
+      z: 0,
+      vy: 0,
+      grounded: true,
+    });
+    h.world.blocks = [[0, 3, 0, "wood", "a", false]];
+    for (let i = 0; i < 2; i++) h.tick("a", { jump: i === 0 });
+    expect(h.world.players.a!.y + 1.7).toBeLessThanOrEqual(3.001);
+  });
+  it("can land on the low hurdle, retry a jump and walk off instead of entering its collision slab", () => {
+    const h = harness();
+    Object.assign(h.world.players.a!, {
+      x: 0,
+      y: 3,
+      z: -6,
+      vy: -1,
+      grounded: false,
+    });
+    for (let i = 0; i < 4; i++) h.tick();
+    expect(h.world.players.a!).toMatchObject({ y: 2.6, grounded: true });
+    h.tick("a", { jump: true });
+    expect(h.world.players.a!.y).toBeGreaterThan(2.6);
+    for (let i = 0; i < 5; i++) h.tick("a", { z: -1 });
+    expect(h.world.players.a!.z).toBeLessThan(-6.4);
+  });
+});

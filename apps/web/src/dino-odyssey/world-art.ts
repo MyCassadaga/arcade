@@ -1,11 +1,8 @@
 import * as T from "three";
 import { SITES, terrainHeight } from "@team-arcade/games/dino-odyssey";
-import { dinosaur, voxel, material } from "./models";
-export function buildWorldArt(
-  world: T.Group,
-  planet: boolean,
-  geo: T.BoxGeometry,
-) {
+import { exposedTerrain, instanceStaticVoxels } from "./terrain-art";
+import { dinosaur, voxel } from "./models";
+export function buildWorldArt(world: T.Group, planet: boolean) {
   world.traverse((o) => {
     if (o instanceof T.Mesh && o.userData.ownedGeometry === true) {
       if (o.geometry instanceof T.BufferGeometry) o.geometry.dispose();
@@ -13,44 +10,7 @@ export function buildWorldArt(
     }
   });
   world.clear();
-  const ground = new T.InstancedMesh(geo, material("#ffffff"), 61 * 61);
-  const sides = new T.InstancedMesh(
-    geo,
-    material(planet ? "#4c5661" : "#b6956b"),
-    61 * 61,
-  );
-  let n = 0;
-  const matrix = new T.Matrix4();
-  for (let x = -30; x <= 30; x++)
-    for (let z = -30; z <= 30; z++) {
-      const h = terrainHeight(x, z, planet);
-      matrix.compose(
-        new T.Vector3(x, h - 0.25, z),
-        new T.Quaternion(),
-        new T.Vector3(1, 0.5, 1),
-      );
-      ground.setMatrixAt(n, matrix);
-      const tint = new T.Color(
-        planet
-          ? "#717a89"
-          : h <= 0
-            ? "#d9c394"
-            : z < -12
-              ? "#8f9982"
-              : "#8cab66",
-      );
-      const noise = (Math.sin(x * 39.7 + z * 71.3) + 1) * 0.035;
-      tint.offsetHSL(0, -noise, noise - 0.03);
-      ground.setColorAt(n, tint);
-      matrix.compose(
-        new T.Vector3(x, (h - 8) / 2 - 0.5, z),
-        new T.Quaternion(),
-        new T.Vector3(1, h + 8, 1),
-      );
-      sides.setMatrixAt(n++, matrix);
-    }
-  ground.receiveShadow = true;
-  world.add(ground, sides);
+  world.add(exposedTerrain(planet));
   if (!planet) {
     const waterVertices: number[] = [];
     for (let x = -80; x < 80; x += 2)
@@ -85,12 +45,10 @@ export function buildWorldArt(
     waterGeometry.computeVertexNormals();
     const water = new T.Mesh(
       waterGeometry,
-      new T.MeshStandardMaterial({
+      new T.MeshLambertMaterial({
         color: "#3fabb5",
         transparent: true,
         opacity: 0.64,
-        roughness: 0.26,
-        metalness: 0.25,
       }),
     );
     water.userData.ownedGeometry = true;
@@ -170,8 +128,8 @@ export function buildWorldArt(
       voxel(world, "#eee0b5", x, -0.05, z, 0.9, 0.15, 0.6);
     }
     for (const x of [-1.6, 1.6])
-      voxel(world, "#a88750", x, 2.35, -6, 0.18, 0.7, 0.18);
-    voxel(world, "#d8b771", 0, 2.7, -6, 3.4, 0.18, 0.18);
+      voxel(world, "#a88750", x, 2.25, -6, 0.18, 0.5, 0.18);
+    voxel(world, "#d8b771", 0, 2.51, -6, 3.4, 0.18, 0.18);
     for (const site of SITES) {
       if (site.kind === "save") {
         voxel(world, "#dfc9a2", site.x, site.y + 0.2, site.z, 2, 0.4, 2);
@@ -415,6 +373,7 @@ export function buildWorldArt(
       voxel(world, i % 2 ? "#ba8aba" : "#7dc6ab", x, 2, z, 0.5, 3, 0.5, true);
     }
   }
+  instanceStaticVoxels(world);
 }
 export function vehicle(
   parent: T.Group,

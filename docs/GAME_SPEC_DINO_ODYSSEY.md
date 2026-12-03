@@ -70,7 +70,8 @@ material cost and converts the submarine at coastal Star Launch.
 
 Construction uses one bounded shared placement system, with owner-only removal and
 returned material. Wood, stone, glass, lamps and cages can form houses, shelters,
-habitats, headquarters, tracks or obstacle courses. Each placed block collides.
+habitats, headquarters, tracks or obstacle courses. Each placed block collides. Descending players land on block and hurdle tops,
+can run off a supported surface, and meet the underside of constructed roofs.
 The prototype allows at most 96 blocks rather than an unbounded voxel sandbox.
 
 Land, air and sea races share ordered checkpoints, simulation timing, visible
@@ -85,7 +86,9 @@ a giant hostile dinosaur make freeze, healing, flight and combat useful there.
 
 WASD/arrows move; Shift runs; Space jumps/rises; Q dives; drag looks; E interacts;
 F defends; V changes camera. Touch provides equivalent directional, run, rise/dive,
-interaction and defense controls. Journal, crafting, morphing, building, magic and
+interaction and defense controls. Each pointer owns its input; releasing a jump or
+vertical finger preserves another finger's movement/run input. Short touch jumps
+latch until the next accepted intent command. Journal, crafting, morphing, building, magic and
 travel controls remain available through labelled tabs.
 
 Direct solo launch uses the same pure rules with versioned, validated browser
@@ -116,10 +119,18 @@ enter ordinary progress.
   command dispatch; deterministic and independent of browser/Worker APIs.
 - `apps/worker/src/game-registry.ts`: existing typed registry/DO persistence adapter.
 - `apps/web/src/dino-odyssey`: lazy-loaded world/art, responsive controls, local save
-  validation/backup and isolated designer tooling. Authored meshes are source assets;
+  validation/backup and isolated designer tooling. Exposed terrain faces and static
+  prop batches avoid enclosed-cube draw costs; articulated creatures use per-material
+  instances while retaining their animation skeletons. Offscreen/hidden rendering
+  pauses; software renderers use bounded resolution, textured diffuse lighting and
+  no dynamic shadow pass. All six live-model portraits share one cached offscreen
+  renderer. These are rendering adaptations, with unchanged authoritative state.
+  Authored meshes are source assets;
   no purchased or externally licensed art is used.
 - `packages/games/src/dino-odyssey/index.test.ts`: rules, independent unlocks, powers,
   costs/build ownership, safe camp/respawn, shared freeze clock, vehicles/space and races.
+- `apps/web/src/dino-odyssey/touch-controls.test.ts` and `terrain-art.test.ts`: independent
+  pointer release/jump edges, exposed-face budgets and static batching exclusions.
 - `apps/web/src/dino-odyssey/storage.test.ts`: version/bounds/nested validation,
   backup recovery, denied storage and no offline damage.
 - `apps/worker/test/dino-odyssey.integration.test.ts`: room authority/projections,

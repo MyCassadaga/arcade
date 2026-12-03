@@ -18,14 +18,14 @@ function obstacle(
 ) {
   return (
     dinoCaveWallAt(x, y, z, planet) ||
-    (!planet && Math.abs(x) < 1.7 && Math.abs(z + 6) < 0.4 && y < 2.8) ||
+    (!planet && Math.abs(x) < 1.7 && Math.abs(z + 6) < 0.4 && y < 2.6) ||
     world.blocks.some(
       (b) =>
         b[5] === planet &&
         Math.abs(b[0] - x) < 0.75 &&
         Math.abs(b[2] - z) < 0.75 &&
         y < b[1] + 1 &&
-        y + 1 > b[1],
+        y + 1.7 > b[1],
     ) ||
     (!planet &&
       SITES.some(
@@ -201,7 +201,7 @@ export function moveDinoPlayer(
   input: DinoMovementInput,
 ): void {
   if (input.jump && p.grounded && p.x <= 12) {
-    p.vy = p.form === "human" ? 6 : CREATURES[p.form].jump;
+    p.vy = p.form === "human" ? 6.5 : CREATURES[p.form].jump;
     p.grounded = false;
   }
   const previousY = p.y;
@@ -238,10 +238,29 @@ export function moveDinoPlayer(
     if (!obstacle(world, nx, p.y, p.z, p.planet)) p.x = nx;
     if (!obstacle(world, p.x, p.y, nz, p.planet)) p.z = nz;
   }
-  const ground = terrainHeight(p.x, p.z, p.planet);
+  const terrain = terrainHeight(p.x, p.z, p.planet);
+  let ground = terrain;
+  if (p.vy - 18 * dt <= 0) {
+    if (
+      !p.planet &&
+      Math.abs(p.x) < 1.7 &&
+      Math.abs(p.z + 6) < 0.4 &&
+      previousY >= 2.6 - 0.001
+    )
+      ground = Math.max(ground, 2.6);
+    for (const block of world.blocks)
+      if (
+        block[5] === p.planet &&
+        Math.abs(block[0] - p.x) < 0.75 &&
+        Math.abs(block[2] - p.z) < 0.75 &&
+        previousY >= block[1] + 1 - 0.001
+      )
+        ground = Math.max(ground, block[1] + 1);
+  }
   if (flying) {
     p.y = Math.min(19, Math.max(ground, p.y + input.rise * speed * dt));
     p.vy = 0;
+    p.grounded = p.y <= ground + 0.001;
   } else if (swim) {
     p.y =
       p.vehicle === "boat"
@@ -252,6 +271,7 @@ export function moveDinoPlayer(
           );
     p.vy = 0;
   } else {
+    p.grounded = false;
     p.vy -= 18 * dt;
     p.y += p.vy * dt;
     if (p.y <= ground) {
@@ -260,7 +280,15 @@ export function moveDinoPlayer(
       p.grounded = true;
     }
   }
-  const roof = dinoCeiling(p.x, p.z, p.planet);
+  let roof = dinoCeiling(p.x, p.z, p.planet);
+  for (const block of world.blocks)
+    if (
+      block[5] === p.planet &&
+      Math.abs(block[0] - p.x) < 0.75 &&
+      Math.abs(block[2] - p.z) < 0.75 &&
+      previousY + 1.7 <= block[1] + 0.001
+    )
+      roof = Math.min(roof, block[1]);
   if (previousY + 1.7 <= roof && p.y + 1.7 > roof) {
     p.y = roof - 1.7;
     p.vy = Math.min(0, p.vy);
@@ -268,6 +296,7 @@ export function moveDinoPlayer(
   if (previousY >= roof + 1 && p.y < roof + 1) {
     p.y = roof + 1;
     p.vy = 0;
+    p.grounded = true;
   }
   p.yaw = input.yaw;
 }

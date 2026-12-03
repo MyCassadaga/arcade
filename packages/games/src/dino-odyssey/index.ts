@@ -61,6 +61,7 @@ export function handleDinoCommand(
     if (p.vehicle)
       p.parked = { kind: p.vehicle, x: p.x, y: p.y, z: p.z, planet: p.planet };
     p.race = null;
+    p.grounded = false;
     p.form = command.form;
     p.vehicle = null;
     p.message =

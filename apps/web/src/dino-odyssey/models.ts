@@ -18,19 +18,29 @@ function voxelTexture() {
   surface.colorSpace = T.SRGBColorSpace;
   return surface;
 }
-const mats = new Map<string, T.MeshStandardMaterial>();
+let simpleLighting = false;
+export function configureVoxelLighting(software: boolean): void {
+  simpleLighting = software;
+}
+const mats = new Map<string, T.MeshStandardMaterial | T.MeshLambertMaterial>();
 export function material(color: string, glow = false) {
-  const key = color + glow;
+  const key = color + glow + simpleLighting;
   if (!mats.has(key))
     mats.set(
       key,
-      new T.MeshStandardMaterial({
-        color,
-        ...(!glow ? { map: voxelTexture() } : {}),
-        roughness: 0.82,
-        flatShading: true,
-        ...(glow ? { emissive: color, emissiveIntensity: 1.1 } : {}),
-      }),
+      simpleLighting
+        ? new T.MeshLambertMaterial({
+            color,
+            ...(!glow ? { map: voxelTexture() } : {}),
+            ...(glow ? { emissive: color, emissiveIntensity: 1.1 } : {}),
+          })
+        : new T.MeshStandardMaterial({
+            color,
+            ...(!glow ? { map: voxelTexture() } : {}),
+            roughness: 0.82,
+            flatShading: true,
+            ...(glow ? { emissive: color, emissiveIntensity: 1.1 } : {}),
+          }),
     );
   return mats.get(key)!;
 }
@@ -53,6 +63,54 @@ export function voxel(
   mesh.receiveShadow = true;
   parent.add(mesh);
   return mesh;
+}
+interface DinoBatch {
+  instances: T.InstancedMesh;
+  sources: T.Mesh<T.BoxGeometry, T.Material>[];
+}
+const rigs = new WeakMap<T.Object3D, DinoBatch[]>();
+const inverseRoot = new T.Matrix4(),
+  partMatrix = new T.Matrix4();
+function synchronizeDinosaur(root: T.Object3D): void {
+  const batches = rigs.get(root);
+  if (!batches) return;
+  root.updateWorldMatrix(true, true);
+  inverseRoot.copy(root.matrixWorld).invert();
+  for (const batch of batches) {
+    batch.sources.forEach((mesh, index) => {
+      partMatrix.multiplyMatrices(inverseRoot, mesh.matrixWorld);
+      batch.instances.setMatrixAt(index, partMatrix);
+    });
+    batch.instances.instanceMatrix.needsUpdate = true;
+  }
+}
+function instanceDinosaur(root: T.Group): T.Group {
+  const groups = new Map<T.Material, T.Mesh<T.BoxGeometry, T.Material>[]>();
+  root.traverse((object) => {
+    if (
+      object instanceof T.Mesh &&
+      object.geometry instanceof T.BoxGeometry &&
+      object.material instanceof T.Material
+    ) {
+      const surface = object.material as T.Material;
+      const meshes = groups.get(surface) ?? [];
+      meshes.push(object as T.Mesh<T.BoxGeometry, T.Material>);
+      groups.set(surface, meshes);
+      object.visible = false;
+    }
+  });
+  const batches: DinoBatch[] = [];
+  for (const [surface, sources] of groups) {
+    const instances = new T.InstancedMesh(box, surface, sources.length);
+    instances.castShadow = true;
+    instances.receiveShadow = true;
+    instances.frustumCulled = false;
+    root.add(instances);
+    batches.push({ instances, sources });
+  }
+  rigs.set(root, batches);
+  synchronizeDinosaur(root);
+  return root;
 }
 export function dinosaur(form: DinoBody, hostile = false): T.Group {
   const g = new T.Group();
@@ -85,7 +143,7 @@ export function dinosaur(form: DinoBody, hostile = false): T.Group {
       const arm = voxel(g, color, x * 2, 0.95, 0, 0.16, 0.6, 0.18);
       arm.name = "arm";
     }
-    return g;
+    return instanceDinosaur(g);
   }
   const aquatic = form === "mosasaurus",
     fly = form === "pteranodon",
@@ -215,7 +273,7 @@ export function dinosaur(form: DinoBody, hostile = false): T.Group {
       arm.name = "arm";
     }
   g.scale.setScalar(scale);
-  return g;
+  return instanceDinosaur(g);
 }
 export function animateDino(g: T.Object3D, time: number, moving: boolean) {
   g.traverse((o) => {
@@ -225,4 +283,5 @@ export function animateDino(g: T.Object3D, time: number, moving: boolean) {
     if (o.name === "wingL" || o.name === "wingR")
       o.rotation.z = Math.sin(time * 5) * 0.25 * (o.name === "wingL" ? 1 : -1);
   });
+  synchronizeDinosaur(g);
 }

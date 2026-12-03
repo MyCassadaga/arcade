@@ -1,5 +1,5 @@
-import * as T from "three";
-import { dinosaur } from "./models";
+import { DinoTouchControls } from "./touch-controls";
+import { dinoPortrait } from "./portraits";
 import { useEffect, useRef, useState } from "react";
 import type {
   DinoCommand,
@@ -49,7 +49,7 @@ export function DinoOdysseyScreen(props: DinoProps) {
   const [target, setTarget] = useState("");
   const host = useRef<HTMLDivElement>(null);
   const keys = useRef(new Set<string>());
-  const touch = useRef({ x: 0, z: 0, rise: 0, run: false });
+  const touch = useRef(new DinoTouchControls());
   const latest = useRef(props);
   latest.current = props;
   const camera = useRef({ yaw, pitch, firstPerson });
@@ -58,13 +58,14 @@ export function DinoOdysseyScreen(props: DinoProps) {
   const moving = useRef(false);
   const intent = () => {
     const k = keys.current,
-      c = camera.current;
+      c = camera.current,
+      finger = touch.current.read();
     const sx =
-        touch.current.x +
+        finger.x +
         (k.has("d") || k.has("arrowright") ? 1 : 0) -
         (k.has("a") || k.has("arrowleft") ? 1 : 0),
       sz =
-        touch.current.z +
+        finger.z +
         (k.has("s") || k.has("arrowdown") ? 1 : 0) -
         (k.has("w") || k.has("arrowup") ? 1 : 0);
     return {
@@ -72,14 +73,11 @@ export function DinoOdysseyScreen(props: DinoProps) {
       z: Math.max(-1, Math.min(1, sz * Math.cos(c.yaw) - sx * Math.sin(c.yaw))),
       rise: Math.max(
         -1,
-        Math.min(
-          1,
-          touch.current.rise + (k.has(" ") ? 1 : 0) - (k.has("q") ? 1 : 0),
-        ),
+        Math.min(1, finger.rise + (k.has(" ") ? 1 : 0) - (k.has("q") ? 1 : 0)),
       ),
       yaw: c.yaw,
-      run: k.has("shift") || touch.current.run,
-      jump: k.has(" "),
+      run: k.has("shift") || finger.run,
+      jump: k.has(" ") || finger.jump,
     };
   };
 
@@ -129,7 +127,7 @@ export function DinoOdysseyScreen(props: DinoProps) {
     const up = (e: KeyboardEvent) => keys.current.delete(e.key.toLowerCase());
     const clear = () => {
       keys.current.clear();
-      touch.current = { x: 0, z: 0, rise: 0, run: false };
+      touch.current.clear();
       moving.current = false;
     };
     window.addEventListener("keydown", down);
@@ -139,29 +137,15 @@ export function DinoOdysseyScreen(props: DinoProps) {
     const timer = window.setInterval(() => {
       const props = latest.current;
       if (!props.connected || props.pending || document.hidden) return;
-      const k = keys.current,
-        c = camera.current;
-      let x =
-        touch.current.x +
-        (k.has("d") || k.has("arrowright") ? 1 : 0) -
-        (k.has("a") || k.has("arrowleft") ? 1 : 0);
-      let z =
-        touch.current.z +
-        (k.has("s") || k.has("arrowdown") ? 1 : 0) -
-        (k.has("w") || k.has("arrowup") ? 1 : 0);
-      const rise =
-        touch.current.rise + (k.has(" ") ? 1 : 0) - (k.has("q") ? 1 : 0);
-      const ox = x;
-      x = x * Math.cos(c.yaw) + z * Math.sin(c.yaw);
-      z = z * Math.cos(c.yaw) - ox * Math.sin(c.yaw);
-      moving.current = !!(x || z || rise);
+      const input = intent();
+      moving.current = !!(input.x || input.z || input.rise || input.jump);
       const p = props.private.player;
       const safeCamp = !p.planet && Math.hypot(p.x, p.z - 4) < 6;
       const falling =
         p.form !== "pteranodon" &&
         p.vehicle !== "spaceship" &&
         !(p.x > 12 && !p.planet) &&
-        (p.y > terrainHeight(p.x, p.z, p.planet) + 0.01 || p.vy !== 0);
+        (!p.grounded || p.vy !== 0);
       const simulationNeeded =
         falling ||
         p.health < 100 ||
@@ -174,17 +158,10 @@ export function DinoOdysseyScreen(props: DinoProps) {
           props.public.enemies.some(
             (e) => e.hp > 0 && e.planet === p.planet && dinoDistance(e, p) < 8,
           ));
-      if (moving.current || simulationNeeded)
-        actionRef.current({
-          type: "dino.input",
-          x: Math.max(-1, Math.min(1, x)),
-          z: Math.max(-1, Math.min(1, z)),
-          rise: Math.max(-1, Math.min(1, rise)),
-          yaw: c.yaw,
-          run: k.has("shift") || touch.current.run,
-          jump: k.has(" "),
-          duration: 200,
-        });
+      if (moving.current || simulationNeeded) {
+        if (actionRef.current({ type: "dino.input", ...input, duration: 200 }))
+          touch.current.consumeJump();
+      }
     }, 200);
     return () => {
       clearInterval(timer);
@@ -198,26 +175,24 @@ export function DinoOdysseyScreen(props: DinoProps) {
     (s) => !p.planet && dinoDistance(p, s) < 4.5,
   ).sort((a, b) => dinoDistance(p, a) - dinoDistance(p, b));
   const selected = nearSites.find((s) => s.id === target) ?? nearSites[0];
-  const button = (label: string, x: number, z: number, rise = 0) => (
+  const button = (
+    label: string,
+    x: number,
+    z: number,
+    rise = 0,
+    run = false,
+  ) => (
     <button
       aria-label={label}
-      onPointerDown={(e) => {
-        e.preventDefault();
-        e.currentTarget.setPointerCapture(e.pointerId);
-        touch.current.x = x;
-        touch.current.z = z;
-        touch.current.rise = rise;
+      onPointerDown={(event) => {
+        event.preventDefault();
+        event.currentTarget.setPointerCapture(event.pointerId);
+        touch.current.press(event.pointerId, { x, z, rise, run });
+        moving.current = true;
       }}
-      onPointerUp={() => {
-        touch.current.x = 0;
-        touch.current.z = 0;
-        touch.current.rise = 0;
-      }}
-      onPointerCancel={() => {
-        touch.current.x = 0;
-        touch.current.z = 0;
-        touch.current.rise = 0;
-      }}
+      onPointerUp={(event) => touch.current.release(event.pointerId)}
+      onPointerCancel={(event) => touch.current.release(event.pointerId)}
+      onLostPointerCapture={(event) => touch.current.release(event.pointerId)}
     >
       {label}
     </button>
@@ -420,22 +395,7 @@ export function DinoOdysseyScreen(props: DinoProps) {
             {button("↑", 0, -1)}
             {button("↗", 1, -1)}
             {button("←", -1, 0)}
-            <button
-              onPointerLeave={() => {
-                touch.current.run = false;
-              }}
-              onPointerCancel={() => {
-                touch.current.run = false;
-              }}
-              onPointerDown={() => {
-                touch.current.run = true;
-              }}
-              onPointerUp={() => {
-                touch.current.run = false;
-              }}
-            >
-              Run
-            </button>
+            {button("Run", 0, 0, 0, true)}
             {button("→", 1, 0)}
             {button("↙", -1, 1)}
             {button("↓", 0, 1)}
@@ -782,45 +742,26 @@ export function DinoOdysseyScreen(props: DinoProps) {
   );
 }
 function DinoPortrait({ form }: { form: DinoForm }) {
-  const host = useRef<HTMLDivElement>(null);
+  const [picture, setPicture] = useState("");
   useEffect(() => {
-    if (!host.current) return;
-    const element = host.current;
-    let renderer: T.WebGLRenderer | undefined;
     try {
-      renderer = new T.WebGLRenderer({ alpha: true, antialias: true });
-      renderer.setSize(150, 105);
-      renderer.setPixelRatio(1);
-      element.appendChild(renderer.domElement);
-      const scene = new T.Scene();
-      scene.add(new T.HemisphereLight("#ffffff", "#544d41", 3));
-      const model = dinosaur(form);
-      model.rotation.y = 0;
-      scene.add(model);
-      const camera = new T.PerspectiveCamera(40, 150 / 105, 0.1, 30);
-      const bounds = new T.Box3().setFromObject(model),
-        sphere = bounds.getBoundingSphere(new T.Sphere());
-      const distance =
-        (sphere.radius / Math.sin(T.MathUtils.degToRad(camera.fov / 2))) * 1.13;
-      camera.position
-        .copy(sphere.center)
-        .add(new T.Vector3(1, 0.55, -1.3).normalize().multiplyScalar(distance));
-      camera.lookAt(sphere.center);
-      renderer.render(scene, camera);
+      setPicture(dinoPortrait(form));
     } catch {
-      element.textContent = CREATURES[form].name;
+      setPicture("");
     }
-    return () => {
-      renderer?.dispose();
-      renderer?.forceContextLoss();
-      renderer?.domElement.remove();
-    };
   }, [form]);
   return (
-    <div
-      className="do-portrait"
-      ref={host}
-      aria-label={`${CREATURES[form].name} picture`}
-    />
+    <div className="do-portrait">
+      {picture ? (
+        <img
+          src={picture}
+          width={150}
+          height={105}
+          alt={`${CREATURES[form].name} picture`}
+        />
+      ) : (
+        <span>{CREATURES[form].name}</span>
+      )}
+    </div>
   );
 }

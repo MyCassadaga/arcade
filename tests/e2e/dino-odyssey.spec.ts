@@ -1,3 +1,4 @@
+import { createDinoState } from "@team-arcade/games/dino-odyssey";
 import { test, expect, type Page } from "@playwright/test";
 test.beforeEach(({ page }) => {
   page.on("pageerror", (error) => {
@@ -6,6 +7,7 @@ test.beforeEach(({ page }) => {
 });
 const SAVE = "team-arcade:dino-odyssey:save:v1";
 async function position(page: Page, key = SAVE) {
+  await page.waitForFunction((key) => localStorage.getItem(key) !== null, key);
   return page.evaluate((key) => {
     const w = JSON.parse(localStorage.getItem(key)!) as {
       players: Record<
@@ -32,6 +34,7 @@ test("Dino local adventure opens without a room, keeps a safe camp and restores 
   page.on("request", (r) => {
     if (r.url().includes("/api/rooms")) roomRequests++;
   });
+  await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/?play=dino-odyssey");
   await expect(page.locator(".do-viewport canvas")).toBeVisible();
   await expect(
@@ -40,7 +43,7 @@ test("Dino local adventure opens without a room, keeps a safe camp and restores 
   await expect(page.getByText("♥ 100")).toBeVisible();
   await page.keyboard.press("Escape");
   await page.keyboard.down("a");
-  await page.waitForTimeout(900);
+  await expect.poll(async () => (await position(page)).x).toBeLessThan(-1);
   await page.keyboard.up("a");
   await expect.poll(async () => (await position(page)).x).toBeLessThan(-1);
   const before = await position(page);
@@ -60,6 +63,7 @@ test("Dino local adventure opens without a room, keeps a safe camp and restores 
 test("Dino Designer Lab tests forms, building, races and space in a separate save", async ({
   page,
 }, info) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/?play=dino-odyssey&lab=1");
   await expect(page.locator(".do-viewport canvas")).toBeVisible();
   await page.getByRole("button", { name: "designer", exact: true }).click();
@@ -69,7 +73,7 @@ test("Dino Designer Lab tests forms, building, races and space in a separate sav
       .getByRole("button", { name, exact: true })
       .click();
   await page.getByRole("button", { name: "morph", exact: true }).click();
-  await expect(page.locator(".do-cages canvas")).toHaveCount(6);
+  await expect(page.locator(".do-cages img")).toHaveCount(6);
   await page.screenshot({
     path: info.outputPath("morph-cages.png"),
     fullPage: true,
@@ -83,15 +87,16 @@ test("Dino Designer Lab tests forms, building, races and space in a separate sav
     .toBe("pteranodon");
   await page.locator(".do-viewport").click({ position: { x: 200, y: 200 } });
   await page.keyboard.down(" ");
-  await page.waitForTimeout(900);
-  await page.keyboard.up(" ");
   await expect
     .poll(async () => (await position(page, `${SAVE}:lab`)).y)
     .toBeGreaterThan(3);
+  await page.keyboard.up(" ");
   await page
     .getByRole("button", { name: "Return to human", exact: true })
     .click();
-  await expect.poll(async () => (await position(page, `${SAVE}:lab`)).y).toBeLessThan(1.2);
+  await expect
+    .poll(async () => (await position(page, `${SAVE}:lab`)).y)
+    .toBeLessThan(1.2);
   await page.getByRole("button", { name: "build", exact: true }).click();
   await page.getByRole("button", { name: "Place block", exact: true }).click();
   await expect(page.locator(".do-panel")).toContainText("1/96 placed");
@@ -148,7 +153,7 @@ test("Dino phone controls move, fit and release safely", async ({
   const box = (await button.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
-  await page.waitForTimeout(600);
+  await expect.poll(async () => (await position(page)).x).toBeLessThan(0);
   await page.mouse.up();
   await expect.poll(async () => (await position(page)).x).toBeLessThan(0);
   expect(
@@ -160,5 +165,113 @@ test("Dino phone controls move, fit and release safely", async ({
     path: info.outputPath("phone-island.png"),
     fullPage: true,
   });
+  await context.close();
+});
+
+test("Dino phone-only human jumps the amber hurdle with simultaneous movement and vertical fingers", async ({
+  browser,
+}, info) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  const page = await context.newPage();
+  const fixture = createDinoState(
+    {
+      players: [
+        {
+          id: "local-explorer",
+          displayName: "Explorer",
+          isHost: true,
+          connected: true,
+          score: 0,
+        },
+      ],
+      now: Date.now(),
+      random: () => 0.5,
+    },
+    "11111111-1111-4111-8111-111111111111",
+  );
+  Object.assign(fixture.players["local-explorer"]!, {
+    x: 0,
+    y: 2,
+    z: -4.7,
+    quests: { velociraptor: 1 },
+  });
+  await page.addInitScript(
+    ({ key, state }) => {
+      localStorage.setItem(key, state);
+    },
+    { key: SAVE, state: JSON.stringify(fixture) },
+  );
+  await page.goto("/?play=dino-odyssey");
+  await expect(page.locator(".do-viewport canvas")).toBeVisible({
+    timeout: 20000,
+  });
+  const up = (await page
+    .getByRole("button", { name: "↑", exact: true })
+    .boundingBox())!;
+  const jump = (await page
+    .getByRole("button", { name: "Rise / Jump", exact: true })
+    .boundingBox())!;
+  const movement = { id: 1, x: up.x + up.width / 2, y: up.y + up.height / 2 };
+  const vertical = {
+    id: 2,
+    x: jump.x + jump.width / 2,
+    y: jump.y + jump.height / 2,
+  };
+  await page.evaluate(() => {
+    const released: Array<string | null> = [];
+    (
+      window as unknown as { releasedDinoContacts: typeof released }
+    ).releasedDinoContacts = released;
+    document.addEventListener("pointerup", (event) =>
+      released.push((event.target as HTMLElement).getAttribute("aria-label")),
+    );
+  });
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [movement],
+  });
+  await page.waitForTimeout(220);
+  const before = await position(page);
+  expect(before.y).toBeCloseTo(2);
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [movement, vertical],
+  });
+  await expect.poll(async () => (await position(page)).y).toBeGreaterThan(2.6);
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [vertical],
+  });
+  expect(
+    await page.evaluate(
+      () =>
+        (window as unknown as { releasedDinoContacts: Array<string | null> })
+          .releasedDinoContacts,
+    ),
+  ).toEqual(["Rise / Jump"]);
+  await expect.poll(async () => (await position(page)).z).toBeLessThan(-6.45);
+  const progress = await page.evaluate(
+    (key) =>
+      (
+        JSON.parse(localStorage.getItem(key)!) as {
+          players: Record<string, { quests: { velociraptor: number } }>;
+        }
+      ).players["local-explorer"]!.quests.velociraptor,
+    SAVE,
+  );
+  expect(progress).toBe(2);
+  await page.screenshot({ path: info.outputPath("phone-hurdle-crossed.png") });
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [movement],
+  });
+  const stopped = (await position(page)).z;
+  await page.waitForTimeout(600);
+  expect((await position(page)).z).toBeCloseTo(stopped, 2);
   await context.close();
 });

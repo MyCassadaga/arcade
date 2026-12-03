@@ -14,7 +14,13 @@ import {
   type DinoMovementInput,
 } from "@team-arcade/games/dino-odyssey";
 import { buildWorldArt, vehicle } from "./world-art";
-import { dinosaur, animateDino, voxel, material } from "./models";
+import {
+  dinosaur,
+  animateDino,
+  voxel,
+  material,
+  configureVoxelLighting,
+} from "./models";
 export interface SceneState {
   public: DinoPublicView;
   private: DinoPrivateView;
@@ -27,9 +33,17 @@ export interface SceneState {
 }
 export function createDinoScene(host: HTMLElement, get: () => SceneState) {
   const renderer = new T.WebGLRenderer({ antialias: true, alpha: false });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = T.PCFSoftShadowMap;
+  const gl = renderer.getContext(),
+    debug = gl.getExtension("WEBGL_debug_renderer_info");
+  const gpu = debug
+    ? String(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL))
+    : "";
+  const software = /swiftshader|llvmpipe|software|softpipe/i.test(gpu);
+  configureVoxelLighting(software);
+  let pixelRatio = Math.min(devicePixelRatio, software ? 0.85 : 1.5);
+  renderer.setPixelRatio(pixelRatio);
+  renderer.shadowMap.enabled = !software;
+  renderer.shadowMap.type = T.PCFShadowMap;
   renderer.setClearColor("#a4d9dc");
   renderer.domElement.setAttribute(
     "aria-label",
@@ -43,8 +57,8 @@ export function createDinoScene(host: HTMLElement, get: () => SceneState) {
   scene.add(new T.HemisphereLight("#d9fbff", "#516840", 2.8));
   const sun = new T.DirectionalLight("#fff0c3", 3);
   sun.position.set(-10, 24, 12);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
+  sun.castShadow = !software;
+  sun.shadow.mapSize.set(512, 512);
   sun.shadow.camera.left = -32;
   sun.shadow.camera.right = 32;
   sun.shadow.camera.top = 32;
@@ -55,7 +69,7 @@ export function createDinoScene(host: HTMLElement, get: () => SceneState) {
   let lastPlanet: boolean | undefined;
   let lastEdits = "";
   let lastRemoved = "";
-  const geo = new T.BoxGeometry(1, 1, 1);
+
   const actors = new Map<
     string,
     { group: T.Group; form: DinoBody; last: T.Vector3 }
@@ -99,16 +113,37 @@ export function createDinoScene(host: HTMLElement, get: () => SceneState) {
   const observer = new ResizeObserver(resize);
   observer.observe(host);
   resize();
-  const clock = new T.Clock();
+  let visible = true,
+    lastRender = 0,
+    slowFrames = 0;
+  const visibility = new IntersectionObserver((entries) => {
+    visible = entries.some((entry) => entry.isIntersecting);
+  });
+  visibility.observe(host);
+  let elapsed = 0;
   const reducedMotion = window.matchMedia(
     "(prefers-reduced-motion: reduce)",
   ).matches;
   let lastSequence = -1,
     receiptAt = performance.now();
   let frame = 0;
-  function render() {
-    const dt = Math.min(clock.getDelta(), 0.05),
-      t = clock.elapsedTime;
+  function render(now = performance.now()) {
+    frame = requestAnimationFrame(render);
+    if (!visible || document.hidden || now - lastRender < 1000 / 30) return;
+    const gap = lastRender ? now - lastRender : 33,
+      dt = Math.min(gap / 1000, 0.05);
+    lastRender = now;
+    elapsed += dt;
+    const t = elapsed;
+    if (gap > 65) slowFrames++;
+    else slowFrames = Math.max(0, slowFrames - 1);
+    if (slowFrames > 10 && pixelRatio > 0.65) {
+      pixelRatio = Math.max(0.65, pixelRatio * 0.8);
+      renderer.setPixelRatio(pixelRatio);
+      resize();
+      slowFrames = 0;
+    }
+
     const state = get(),
       p = state.private.player,
       v = state.public;
@@ -126,7 +161,7 @@ export function createDinoScene(host: HTMLElement, get: () => SceneState) {
       : p;
     if (lastPlanet !== p.planet) {
       lastPlanet = p.planet;
-      buildWorldArt(world, p.planet, geo);
+      buildWorldArt(world, p.planet);
       scene.fog = new T.Fog(p.planet ? "#827299" : "#a4d9dc", 35, 85);
       renderer.setClearColor(p.planet ? "#827299" : "#a4d9dc");
     }
@@ -362,13 +397,13 @@ export function createDinoScene(host: HTMLElement, get: () => SceneState) {
       drop.position.y = 2 + ((i * 0.37 - effectTime * 4) % 9) + 9;
     });
     renderer.render(scene, camera);
-    frame = requestAnimationFrame(render);
   }
   render();
   return {
     dispose() {
       cancelAnimationFrame(frame);
       observer.disconnect();
+      visibility.disconnect();
       renderer.dispose();
       renderer.forceContextLoss();
       renderer.domElement.remove();
@@ -376,7 +411,6 @@ export function createDinoScene(host: HTMLElement, get: () => SceneState) {
         if (o instanceof T.Mesh && o.geometry instanceof T.TorusGeometry)
           o.geometry.dispose();
       });
-      geo.dispose();
     },
   };
 }
