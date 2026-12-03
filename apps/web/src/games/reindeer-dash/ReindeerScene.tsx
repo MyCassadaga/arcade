@@ -6,7 +6,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import type { ReindeerPublicView, ReindeerRider } from "@team-arcade/shared";
-import { candyCaneTransfer, fitRiderPreview, visibleRiderBounds, riderFramingPoints, fitRiderChase, fallRecoveryPose, sampleOneShot, nearTreeIndices } from "./presentation";
+import { candyCaneTransfer, fitRiderPreview, visibleRiderBounds, riderFramingPoints, fitRiderChase, courseBend, fallRecoveryPose, sampleOneShot, nearTreeIndices } from "./presentation";
 import { reindeerObstacles, reindeerJumpHeight, REINDEER_STEP_MS, REINDEER_DIFFICULTIES } from "@team-arcade/games";
 interface Actor {
   group: THREE.Group;
@@ -19,7 +19,7 @@ interface Actor {
   riderId: string;
   riderRoot: THREE.Object3D;
   framingPoints?: readonly THREE.Vector3[];
-  chaseFrame?: { aspect: number; position: THREE.Vector3; target: THREE.Vector3 };
+  chaseFrame?: { courseBucket: number; laneBucket: number; aspect: number; position: THREE.Vector3; target: THREE.Vector3 };
 }
 const modelFiles: Record<string, string> = {
   "Peppermint Bark": "peppermint-bark",
@@ -67,10 +67,6 @@ function tintModel(
       ? (o.material as THREE.Material[]).map(tint)
       : tint(o.material as THREE.Material);
   });
-}
-// Scenic centerline only: every team and obstacle maps the same canonical distance/lane.
-function courseBend(distance: number) {
-  return 8 * Math.sin(distance / 145) + 3 * (1 - Math.cos(distance / 90));
 }
 function noise(x: number, z: number) {
   return (
@@ -689,10 +685,10 @@ export function ReindeerScene({
       );
       const hero = actors.get(`${focused.id}-active`);
       if (hero) {
-        if (!hero.chaseFrame || hero.chaseFrame.aspect !== camera.aspect) {
+        if (!hero.chaseFrame || hero.chaseFrame.aspect !== camera.aspect || (camera.aspect < 1.6 && (hero.chaseFrame.courseBucket !== Math.floor(focusProgress / 2) || hero.chaseFrame.laneBucket !== Math.round(focused.lane / .2)))) {
           const caneVisible=hero.baton.visible;hero.baton.visible=false;
-          const frame=fitRiderChase(camera,hero.framingPoints ?? riderFramingPoints(hero.group));hero.baton.visible=caneVisible;
-          hero.chaseFrame={...frame,aspect:camera.aspect};
+          const frame=fitRiderChase(camera,hero.framingPoints ?? riderFramingPoints(hero.group),focusProgress,focused.lane);hero.baton.visible=caneVisible;
+          hero.chaseFrame={...frame,aspect:camera.aspect,courseBucket:Math.floor(focusProgress/2),laneBucket:Math.round(focused.lane/.2)};
         }
         camera.position.copy(hero.group.position).add(hero.chaseFrame.position);
         camera.lookAt(hero.group.position.clone().add(hero.chaseFrame.target));camera.updateMatrixWorld(true);

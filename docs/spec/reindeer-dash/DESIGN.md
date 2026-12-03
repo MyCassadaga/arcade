@@ -215,6 +215,45 @@ evidence; no visual PASS is claimed here. The `df94d11` frozen 100-client load
 source/dependency footprint is unchanged, so that backend evidence remains valid.
 Current-candidate CI and the same independent HIGH reviewer remain required.
 
+## Portrait camera correction after re-review
+
+The same HIGH reviewer reproduced forward-lane clipping on the 334 × 544 phone
+canvas: the accepted oblique wide chase projected20m lane points beyond the
+right edge. The primary authorized only responsive camera correction and clarified
+that opposite edges may leave view while passing; all lanes must be readable at
+20–35m, with the actual lane and nearby collision threat visible at 5–10 m.
+
+Below a1.6 canvas aspect, the camera now fits actual posed rider vertices and
+shared curved-course/present points together, looking nearly along the course.
+The portrait field of view is bounded between72° and78°. Posed support is cached
+per actor/aspect; only bounded course samples update per2m/.2lane bucket, with
+projection clearance for drift between updates. The course bend function is
+shared with rendering, with unchanged numerical mapping. At and above1.6, the
+accepted wide chase is unchanged, including its44° view and oblique orientation.
+
+`portrait-camera.test.ts` loads the original Lily/Peppermint Bark geometry and
+skins (materials omitted only for offline loading), samples two actual Run poses,
+and projects actual wrapped-present GLB corners including bow/depth. Five canvas
+ratios, both course bends, actual Hard present positions, all three look-ahead
+lanes,±3.4 m steering,5/10/20/35 m approaches and update drift pass. The first low chase passed rectangle bounds but actual
+playback showed the
+rider's back hiding center gifts. The primary explicitly authorized a higher,
+downward portrait view with roughly 55–70% subject height. The corrected fit caps
+the cached resting silhouette at 62% to leave room for actual animated limbs,
+with an elevated camera and downward aim. A new geometric test requires the
+box midpoint to clear actual elf torso/head points by a visible margin at 12,18
+and25m; this proves substantial box area is above the rider instead of hidden
+behind the silhouette. Actual Run samples stay inside the viewport with ground
+clearance, and retain approximately 53% or greater hero height across the tested narrow
+ratios. Numeric camera goldens preserve
+the accepted902×468 and 1285 × 600 output. Together with existing presentation checks,
+**13/13** pass (`/tmp/portrait-camera.log`). The primary observed actual center
+gifts clearly above the antlers in the
+elevated phone playback; final phone/portrait-tablet approach, dodge and jump
+captures plus current-SHA CI/re-review remain primary-owned.
+Unchanged wide captures and backend/load evidence retain their original identity;
+only affected narrow rendering observations require replacement.
+
 ## Bounded corrections and continuation
 
 - Dedicated race-room metadata preserves the 1–100 creation cap while regular

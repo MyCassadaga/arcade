@@ -25,7 +25,7 @@ describe("mounted rider presentation", () => {
     }
   });
 
-  it.each([.7,1.1,2.1])("frames the racing silhouette at78% with an open right path at aspect%s", aspect => {
+  it.each([902/468,2.1])("frames the racing silhouette at78% with an open right path at aspect%s", aspect => {
     const camera=new THREE.PerspectiveCamera(44,aspect,.1,100);
     const points=[new THREE.Vector3(-.3,0,1.1),new THREE.Vector3(.3,0,1.1),new THREE.Vector3(-.4,.2,-1.3),new THREE.Vector3(.4,.2,-1.3),new THREE.Vector3(-.7,3.1,-.7),new THREE.Vector3(.7,3.1,-.7),new THREE.Vector3(0,1.4,0)];
     const frame=fitRiderChase(camera,points);const projected=points.map(point=>point.clone().project(camera));

@@ -59,8 +59,76 @@ export function riderFramingPoints(root: THREE.Object3D): THREE.Vector3[] {
   return points;
 }
 
+/** Scenic mapping shared by terrain, obstacles and responsive camera checks. */
+export function courseBend(distance: number): number {
+  return 8 * Math.sin(distance / 145) + 3 * (1 - Math.cos(distance / 90));
+}
+
+export function upcomingCoursePoints(progress: number, lane: number): THREE.Vector3[] {
+  const far=[20,35].flatMap(ahead=>[-3.45,-2.7,0,2.7,3.45].flatMap(x=>[0,1.25].flatMap(y=>[-.6,.6].map(depth=>new THREE.Vector3(x+courseBend(progress+ahead)-courseBend(progress)-lane,y,-ahead+depth)))));
+  // At close range retain the runner's actual lane and overlapping collision
+  // threats; opposite edges may pass out of view, as on the accepted chase view.
+  const close=[5,10].flatMap(ahead=>{
+    const positions=[lane-.45,lane+.45,...[-2.7,0,2.7].filter(x=>Math.abs(x-lane)<1.2).flatMap(x=>[x-.75,x+.75])];
+    return positions.flatMap(x=>[0,1.25].flatMap(y=>[-.6,.6].map(depth=>new THREE.Vector3(x+courseBend(progress+ahead)-courseBend(progress)-lane,y,-ahead+depth))));
+  });
+  return [...far,...close];
+}
+
+interface PortraitCandidate {
+  offset: THREE.Vector3; back: THREE.Vector3; right: THREE.Vector3; up: THREE.Vector3; base: number; distance: number;
+}
+const portraitFits=new WeakMap<readonly THREE.Vector3[],Map<number,{center:THREE.Vector3;outward:THREE.Vector3;candidates:PortraitCandidate[]}>>();
+
+function fitPortraitChase(camera: THREE.PerspectiveCamera, points: readonly THREE.Vector3[], progress: number, lane: number) {
+  const tanY=Math.tan(THREE.MathUtils.degToRad(camera.fov/2)),tanX=tanY*camera.aspect;
+  const fitDistance=(candidate:PortraitCandidate,set:readonly THREE.Vector3[],center:THREE.Vector3,outward:THREE.Vector3,limitX:number,limitY:number,initial:number)=>{
+    let distance=initial;
+    for(const point of set){
+      const p=point.clone().sub(center),z=p.dot(candidate.back);
+      for(const [axis,tan,limit] of [[candidate.right,tanX,limitX],[candidate.up,tanY,limitY]] as const)for(const sign of [-1,1]){
+        const denominator=limit*tan*candidate.base+sign*outward.dot(axis);
+        distance=denominator>0?Math.max(distance,(sign*p.dot(axis)+limit*tan*z)/denominator):Infinity;
+      }
+    }
+    return distance;
+  };
+  let fits=portraitFits.get(points);if(!fits){fits=new Map();portraitFits.set(points,fits);}
+  let fit=fits.get(camera.aspect);
+  if(!fit){
+    const center=new THREE.Box3().setFromPoints([...points]).getCenter(new THREE.Vector3()),outward=new THREE.Vector3(.12,.75,1).normalize();
+    const candidates:PortraitCandidate[]=[];
+    // Cache posed-mesh support once per actor/aspect; only the bounded corridor
+    // samples change as the race advances. No per-frame vertex fitting.
+    for(let step=-20;step<=20;step++){
+      const offset=new THREE.Vector3(step*.02,.01,0),back=outward.clone().sub(offset).normalize();
+      const right=new THREE.Vector3().crossVectors(camera.up,back).normalize(),up=new THREE.Vector3().crossVectors(back,right);
+      const candidate={offset,back,right,up,base:outward.dot(back),distance:.1};
+      candidate.distance=fitDistance(candidate,points,center,outward,.94,.86,.1);
+      const height=(distance:number)=>{let top=-Infinity,bottom=Infinity;for(const point of points){const p=point.clone().sub(center),y=(p.dot(up)-distance*outward.dot(up))/(tanY*(distance*candidate.base-p.dot(back)));top=Math.max(top,y);bottom=Math.min(bottom,y);}return top-bottom;};
+      let low=candidate.distance,high=low+20;
+      const maxHeight=1.24;
+      if(height(low)>maxHeight){for(let iteration=0;iteration<18;iteration++){const mid=(low+high)/2;if(height(mid)>maxHeight)low=mid;else high=mid;}candidate.distance=high;}
+      candidates.push(candidate);
+    }
+    fit={center,outward,candidates};fits.set(camera.aspect,fit);
+  }
+  const corridor=upcomingCoursePoints(progress,lane);
+  let bestDistance=Infinity,bestOffset=new THREE.Vector3();
+  for(const candidate of fit.candidates){
+    const distance=fitDistance(candidate,corridor,fit.center,fit.outward,.9,.94,candidate.distance);
+    if(distance<bestDistance){bestDistance=distance;bestOffset=candidate.offset;}
+  }
+  camera.position.copy(fit.center).addScaledVector(fit.outward,bestDistance);
+  const target=fit.center.clone().addScaledVector(bestOffset,bestDistance);
+  camera.lookAt(target);camera.updateMatrixWorld(true);camera.updateProjectionMatrix();
+  return {position:camera.position.clone(),target};
+}
+
 /** Keep the actual silhouette at 78% height, oblique and left of the open path. */
-export function fitRiderChase(camera: THREE.PerspectiveCamera, points: readonly THREE.Vector3[]): { position: THREE.Vector3; target: THREE.Vector3 } {
+export function fitRiderChase(camera: THREE.PerspectiveCamera, points: readonly THREE.Vector3[], progress = 0, lane = 0): { position: THREE.Vector3; target: THREE.Vector3 } {
+  if(camera.aspect<1.6){camera.fov=THREE.MathUtils.lerp(78,72,THREE.MathUtils.clamp((camera.aspect-.6)/1,0,1));return fitPortraitChase(camera,points,progress,lane);}
+  camera.fov=44;
   const bounds = new THREE.Box3().setFromPoints([...points]);
   const center = bounds.getCenter(new THREE.Vector3());
   const outward = new THREE.Vector3(.53, .14, .848).normalize();

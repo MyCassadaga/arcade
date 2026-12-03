@@ -26,7 +26,7 @@ Two Chrome sessions, two additional anonymous WebSocket riders, and four compute
 
 Each recording follows a solo racer on the real course with neutral controls. One confirmed impact moves the struck parcel aside, shows the mount fall once, completes recovery, then resumes forward progress. Nearby intact presents stay upright. The waiting period is 1.2 seconds on Easy, 1.5 seconds on Medium and 1.8 seconds on Hard. Multiple falls in one recording correspond to successive presents. The short [desktop gallop](desktop-motion.webm) is a three-second excerpt from the Easy recording. [Easy](fall-easy-sequence.webm) · [Medium](fall-medium-sequence.webm) · [Hard](fall-hard-sequence.webm).
 
-The final race presentation uses source commit `cde34939262244791108c91f0fbc39ebf34c5eaa`. Its camera uses the size of the mounted model, its trees have near and far meshes, and the renderer can reduce pixel density when frame times stay high. The four selector portraits and host-transfer walkthrough used the same models and UI at `df94d11`. The later race-scene change did not touch their renderer or the room-selection code.
+The wide-screen race presentation uses source commit `cde34939262244791108c91f0fbc39ebf34c5eaa`. Its camera uses the size of the mounted model, its trees have near and far meshes, and the renderer can reduce pixel density when frame times stay high. The four selector portraits and host-transfer walkthrough used the same models and UI at `df94d11`. The later race-scene change did not touch their renderer or the room-selection code.
 
 ## Five-second rendering samples
 
@@ -36,8 +36,15 @@ Each sample counts browser animation frames while riding. Canvas sizes are the a
 | --- | --- | --- | --- | --- |
 | Chrome desktop | 1440 × 900 | 1092 × 510 | 42 fps | 33.4 ms |
 | Chrome tablet touch | 1024 × 768 | 766 × 397 | 50 fps | 33.4 ms |
-| Chrome phone touch | 390 × 844 | 334 × 544 | 60 fps | 16.8 ms |
+| Chrome phone touch | 390 × 844 | 334 × 544 | 60 fps | 16.7 ms |
+| Chrome portrait tablet touch | 768 × 1024 | 667 × 700 | 60 fps | 16.7 ms |
 | WebKit touch | 1024 × 768 | 902 × 468 | 36 fps | 56.0 ms |
 | Chrome tablet touch at 2× pixel density | 1024 × 768 | 1010 × 524 | 31 fps | 66.7 ms |
 
-Keyboard and touch checks observed movement in the authoritative race frames. On all three Chrome touch profiles, the harness placed two fingers on the visible controls during an eligible part of the course and confirmed both a new jump and lateral movement. A tap during a fall does not start a jump. WebKit exercised a touch jump and keyboard steering. For visual comparison, open [the racecourse](desktop-course.jpg), [the tablet controls](tablet-race.jpg) and [the double-density tablet view](retina-race.jpg).
+Keyboard and touch checks observed movement in the authoritative race frames. On all four Chrome touch profiles, the harness placed two fingers on the visible controls during an eligible part of the course and confirmed both a new jump and lateral movement. A tap during a fall does not start a jump. WebKit exercised a touch jump and keyboard steering. For visual comparison, open [the racecourse](desktop-course.jpg), [the tablet controls](tablet-race.jpg) and [the double-density tablet view](retina-race.jpg).
+
+## Portrait obstacle visibility
+
+The earlier oblique camera hid the route on a narrow screen. The updated portrait camera sits higher behind the mounted rider. In the 390 × 844 phone playthrough, Lily steered around the present at 140 m, returned to the middle lane, and jumped over the next center-lane present at 230 m. The server recorded the clearance. The video includes the centered red gift coming into view before the jump. The portrait tablet playthrough used Bob and Rainbow at 768 × 1024. Both profiles confirmed simultaneous touch steering and jumping. [Approaching the present](phone-approach.jpg) · [Full touch playthrough](phone-obstacles.webm) · [Portrait tablet course](talltablet-race.jpg).
+
+The portrait runs used Three.js presentation source SHA-256 `2802d0c684ffa4e27369edc6e26b60be00f3c3dcd70ce5d7afdec0c536f12ca7` and scene SHA-256 `29c918c97866be1fce47336d00e1569203f82f435c4518ef257235c72d92626c`. The wide-screen branch still matches the tested camera positions. The portrait change does not affect authoritative simulation, the relay protocol or the 100-player load result.
