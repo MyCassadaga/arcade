@@ -300,11 +300,22 @@ test("Dino destination round trip keeps both built structures visible and persis
   );
   Object.assign(world.players["local-explorer"]!, {
     vehicle: "spaceship",
+    x: 8,
+    y: 2,
+    z: 10,
     unlocks: [...DINO_FORMS],
   });
   world.blocks = [
-    [2, 1, 3, "wood", "local-explorer", false],
-    [5, 1, 6, "stone", "local-explorer", true],
+    [10, 1, 6, "wood", "local-explorer", false],
+    [10, 2, 6, "wood", "local-explorer", false],
+    [10, 3, 6, "lamp", "local-explorer", false],
+    [5, 1, 5, "stone", "local-explorer", true],
+    [5, 2, 5, "stone", "local-explorer", true],
+    [5, 3, 5, "stone", "local-explorer", true],
+    [6, 3, 5, "stone", "local-explorer", true],
+    [7, 3, 5, "stone", "local-explorer", true],
+    [7, 2, 5, "stone", "local-explorer", true],
+    [7, 1, 5, "stone", "local-explorer", true],
   ];
   await page.addInitScript(
     ({ key, state }) => localStorage.setItem(key, state),
