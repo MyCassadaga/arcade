@@ -99,11 +99,15 @@ save, not an account or cross-device service.
 Multiplayer uses authenticated Team Arcade rooms and their existing 12-hour expiry.
 Friends join the lobby before the host starts. The default small party limit is
 four, configured by `DINO_DEFAULTS.maxPlayers`. The server owns positions, health,
-quests, inventory, unlocks and builds. Clients send bounded intent and monotonically
+quests, inventory, unlocks and builds. Shared NPC substeps consider all connected
+rostered seats with gameplay intents in the preceding 750ms, on each destination,
+and choose nearest targets with stable player-ID ties. They never use the command
+sender as the target population. Stale/disconnected seats accrue no offline damage. Clients send bounded intent and monotonically
 sequenced actions, never authoritative coordinates. No new storage/provider or
 perpetual server alarm is introduced. The visible client sends simulation inputs
 while moving or while an active encounter/race/hazard/health recovery needs time;
-a safe, healthy idle camp sends none. Zero-input simulation does not renew client
+a safe, healthy idle camp sends none. Stationary uncovered mountain weather and
+moving-hazard paths continue simulation even before damage occurs. Zero-input simulation does not renew client
 inactivity deadlines, server player activity or room expiry.
 
 The explicit Designer Lab route uses a separate browser save key, no room socket,
@@ -115,7 +119,8 @@ enter ordinary progress.
 ## Source and validation map
 
 - `packages/shared/src/dino-odyssey.ts`: strict command schemas and view/state types.
-- `packages/games/src/dino-odyssey`: data, state, movement/hazards, interactions and
+- `packages/games/src/dino-odyssey`: data, state, actor movement/hazards, shared NPC
+  simulation, evolving-exposure eligibility, interactions and
   command dispatch; deterministic and independent of browser/Worker APIs.
 - `apps/worker/src/game-registry.ts`: existing typed registry/DO persistence adapter.
 - `apps/web/src/dino-odyssey`: lazy-loaded world/art, responsive controls, local save
@@ -131,6 +136,9 @@ enter ordinary progress.
   costs/build ownership, safe camp/respawn, shared freeze clock, vehicles/space and races.
 - `apps/web/src/dino-odyssey/touch-controls.test.ts` and `terrain-art.test.ts`: independent
   pointer release/jump edges, exposed-face budgets and static batching exclusions.
+- `shared-simulation.test.ts` and `build-layer.test.ts`: reversed/staggered sender
+  order, encounters on both destinations, inactive bounds, destination-aware jumps,
+  stationary exposure and unchanged-array build geometry across a round trip.
 - `apps/web/src/dino-odyssey/storage.test.ts`: version/bounds/nested validation,
   backup recovery, denied storage and no offline damage.
 - `apps/worker/test/dino-odyssey.integration.test.ts`: room authority/projections,

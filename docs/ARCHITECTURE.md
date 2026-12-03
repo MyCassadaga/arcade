@@ -203,3 +203,10 @@ resume; lab edits have no room protocol and cannot mutate ordinary saves. The
 Three.js scene and local adapter load only when Dino Odyssey is opened. Other game
 screens and room lifecycles retain their existing paths. See
 [the miniature adventure map](GAME_SPEC_DINO_ODYSSEY.md).
+
+Dino shared NPC simulation runs once per bounded shared interval against connected,
+recently active frozen seats on both destinations, with stable nearest-target ties;
+it is independent of the triggering sender. Actor movement keeps its own elapsed
+budget. Stationary evolving exposure supplies passive inputs without renewing idle
+or room lifetime. Destination joins the build-layer cache dependency so persisted
+island/planet geometry restores on each trip.
