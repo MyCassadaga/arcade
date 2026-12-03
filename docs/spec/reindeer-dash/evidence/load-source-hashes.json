@@ -1,10 +1,10 @@
 {
-  "source_commit": "4bd251bbbabfabe8e0ab18f35a4550ac9197f948",
+  "source_commit": "df94d1101a9fb865e8bed49c8138a7324312a203",
   "node": "22.22.2",
   "wrangler": "4.125.0",
   "runtime": "local loopback Worker; frozen external dry-run bundle; fresh SQLite/R2 state; observability disabled",
   "hashes": {
-    "apps/worker/src/room-do.ts": "c8a2f56c2ded9b8658cf974303261a9998197341f9395c5496dea62474794f82",
+    "apps/worker/src/room-do.ts": "01f0eecf722624d2056dcab3523f4f1f3ce6e46ca9ee467826fa0e4e9fc13842",
     "apps/worker/src/room-model.ts": "d8c992276520c7646fde284cbaa9ae01d19f48d38fe37ee69f08b390ba32c6df",
     "apps/worker/src/game-registry.ts": "10894d317527b503baceba0bea65ad097bb94e853017bb1cabc47525905d33cc",
     "apps/worker/src/index.ts": "85d786ea6da0f8062e9237d1aa959977f70af43ff2808bbc07553f81e611c59f",
@@ -14,6 +14,6 @@
     "packages/shared/src/protocol.ts": "3d467e64d9476386c10a55f35735171398be3381655ce6de38e9066422a121e0",
     "package-lock.json": "2d2774046c93b004d6f2927a02641289b87d9813cc181818e2dd567f0881b807",
     "scripts/reindeer-dash-load.mjs": "f5e645fadcda684ef2ecaf84c696613ec664ad4a69fcf0df1919e34d2fcf72ee",
-    "frozen-worker-bundle": "ad24275003b71a89225f587b033c2752b0b08873ad061cc482df2078c86b2ba1"
+    "frozen-worker-bundle": "ffce6e5ec5f6660b8fb158a3f84b62b684aba57f7c37cde9171ff889f1ac900d"
   }
 }

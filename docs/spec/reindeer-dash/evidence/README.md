@@ -1,37 +1,43 @@
-# Reindeer Dash playtest evidence
+# Reindeer Dash playtests
 
-The artwork in [the design reference](../visuals/lily-peppermint-bark.png) was approved by the game designer. The images and video in this directory are captures of the running browser game. The desktop used local Wrangler, Chrome, WebGL 2 and Metal on an Apple M1 Pro, with a 1440 × 900 browser viewport. Rooms and names used during playtesting were temporary.
+[The approved design image](../visuals/lily-peppermint-bark.png) shows Lily riding Peppermint Bark. The remaining images and videos here come from the running browser game. The game renders rigged 3D models and the course locally. The room server owns obstacle clearance, recovery time, baton ownership, member splits and the finish order.
 
-## Multiplayer
+## A full room of 100 players
 
-Use Node 22, run `npm run dev` from the repository root, then run `npm run test:reindeer-load` from a second terminal. The harness accepts loopback HTTP addresses and drives the real Worker and Durable Object through the ordinary anonymous room API and native WebSockets. It checks ten teams, all one hundred individual legs, each member's split, identical scoreboard delivery, frame size and a rematch on the same connections.
+The December 3 test used 100 simultaneous native WebSockets connected to a frozen local build of the Cloudflare Worker and its Durable Object. Each rider used the ordinary anonymous join and reconnect protocol. All ten teams finished, all 100 members took their turns, and every client received the scoreboard with all ten teams and all 100 section times. All 100 then entered another race setup in the same room. The check ran in real time for 96.207 seconds including setup and rematch. It delivered 66,600 race frames, with the largest at 3,414 bytes. The same rules applied to every team. Differences in the timing of client inputs produced finish times of 79.700 and 81.450 seconds.
 
-The first complete test exposed a missed final broadcast when the last finish occurred while processing player input. The corrected server publishes the terminal state from that path, with a separate deterministic regression in the Worker suite. A subsequent 100-player run completed in 72.253 seconds, with 62,800 compact frames delivered, a maximum frame size of 3,414 bytes and 100 clients receiving the scoreboard and entering the rematch. That run preceded the adjustment to jump clearance.
+The [run output](load-results.json) and [environment and source fingerprints](load-source-hashes.json) record the tested backend at `df94d1101a9fb865e8bed49c8138a7324312a203`. The driver is `scripts/reindeer-dash-load.mjs`. With a local Worker running, use `npm run test:reindeer-load` or pass another loopback address. The verification used fresh local storage and an immutable dry-run bundle to prevent development reloads during the race.
 
-## Art, motion and controls
+## Room recovery and player controls
 
-The release candidate uses locally rendered, individually rigged elf and reindeer meshes. The character selector permits any rider/mount pairing. A programmatic rig check complements the captures because an animation clip can exist without its mesh following the bones. Frame-by-frame playback exposed that problem in the early deer export. The corrected coats, antlers and guard hairs are weighted to the same skeleton as the animated saddle and tack.
+Two real Chrome sessions tested a new rider joining while the host was already ready. The roster updated immediately and the countdown was disabled. The host confirmed Hard difficulty and two teams, then disconnected. After the ordinary host-transfer grace period, the second player inherited the confirmed settings. The original player reopened the saved room, recovered the same seat as a guest, and left during the race. The remaining player's race continued with the same game instance and advancing progress.
 
-The desktop walkthrough exercised ordinary room creation, selection, readiness, countdown, steering and jumping. Motion captures sample the actual Three.js canvas. Reported frame rates measure animation callbacks over five seconds of live riding and are specific to the device, viewport and browser used. A physical tablet was unavailable for this session.
+Seven brief, grounded Spacebar presses at separate points on Easy each produced a new airborne state on the server. Six took one outbound sample and one took two. One earlier startup walkthrough missed two inputs before instrumentation. The instrumented desktop run, this seven-press run and the touch tests confirmed applied jumps.
 
-## Device walkthroughs
+## Rendering and motion
 
-| Browser | Viewport | Race canvas | Five-second rate | 95th percentile frame interval | Input exercised |
-| --- | --- | --- | --- | --- | --- |
-| Chrome on Mac | 1440 × 900 | 1285 × 600 | 60 fps | 16.7 ms | Keyboard steering and jump |
-| Chrome on Mac with emulated tablet touch | 1024 × 768 | 902 × 468 | 60 fps | 16.8 ms | Two simultaneous touch points for steering and jumping |
-| Chrome on Mac with emulated phone touch | 390 × 844 | 334 × 544 | 60 fps | 16.8 ms | Two simultaneous touch points for steering and jumping |
+The Mac used its Apple M1 Pro GPU, local Wrangler, Node 22.22.2, Three.js 0.187.0 and WebGL 2. The character selector shows the whole mount and a close-up of the chosen elf. A binary rig test verifies that each mount's moving limbs and head deform its visible body, and that each elf's clothes and body use its own rig. Capture and playback exercise the ordinary game controls. The desktop and tablet-sized browsers use hardware rendering on the Mac. Physical tablet performance is still unmeasured because a device was unavailable.
 
-These three samples used one browser at a time on the Apple M1 Pro. Server frames confirmed lateral movement and airborne time after the corresponding inputs. The measured GPU was the Mac's Metal renderer in every case.
+## Watching a relay from two devices
 
-The selector captures show the rendered mount beside a close-up of the selected elf. The relay walkthrough used two actual browsers, two additional anonymous socket riders and computer riders in the remaining slots. A waiting teammate saw the approaching-turn notice, received the cane, became the active rider and later watched the next teammate. The leading team's medal appeared while the other team was still racing. Both browsers returned to character selection for the rematch.
+Two Chrome sessions, two additional anonymous WebSocket riders, and four computer riders filled two four-member teams. One browser controlled Lily and Peppermint Bark. The waiting teammate selected Audrey and Snowball. The waiting view gave advance notice, switched control on the handoff and returned to the team view after the player's section. The leading team saw its medal while the other team was still riding. Both screens showed the final times and the host started another race with the same room code. The walkthrough recorded no browser errors. [Handoff recording](relay-handoff.webm) · [Upcoming turn](tablet-next-rider.jpg) · [Rider's turn](tablet-your-turn.jpg) · [Winner's medal](team-medal.jpg) · [Final scoreboard](final-scoreboard.jpg).
 
-The desktop, tablet-sized, phone-sized and character-selection captures from the final art walkthrough correspond to source commit `4bd251bbbabfabe8e0ab18f35a4550ac9197f948`. The environment used Node 22.22.2, Wrangler 4.125.0, Three.js 0.187.0, macOS 26.5.1 and Chrome 158.0.8127.91. The source commit includes the lockfile and art binaries. Later corrections to suppress expected handoff input errors and display a single scoreboard rank affect the relay UI captures. The isolated single-rider performance samples and selector geometry do not depend on either change.
+## Collision playback
 
-## Final collision and load verification
+Each recording follows a solo racer on the real course with neutral controls. One confirmed impact moves the struck parcel aside, shows the mount fall once, completes recovery, then resumes forward progress. Nearby intact presents stay upright. The waiting period is 1.2 seconds on Easy, 1.5 seconds on Medium and 1.8 seconds on Hard. Multiple falls in one recording correspond to successive presents. The short [desktop gallop](desktop-motion.webm) is a three-second excerpt from the Easy recording. [Easy](fall-easy-sequence.webm) · [Medium](fall-medium-sequence.webm) · [Hard](fall-hard-sequence.webm).
 
-After jump clearance was tied to the visible trajectory, a second real-time load run used an immutable local Worker bundle on loopback, fresh Durable Object storage and 100 WebSocket clients. All 100 took a leg, received all ten completed team records with ten splits per team and returned to a new selection in the original room. Identical held controls produced identical 79.700-second team totals. The test delivered 79,300 frames, with a maximum frame size of 3,414 bytes. The full run, including setup and rematch, took 89.635 seconds. [Run output](load-results.json).
+The final race presentation uses source commit `cde34939262244791108c91f0fbc39ebf34c5eaa`. Its camera uses the size of the mounted model, its trees have near and far meshes, and the renderer can reduce pixel density when frame times stay high. The four selector portraits and host-transfer walkthrough used the same models and UI at `df94d11`. The later race-scene change did not touch their renderer or the room-selection code.
 
-An intervening attempt was interrupted when the local development server reloaded while tests were running. It timed out waiting for a command acknowledgement. The immutable bundle removed the live-reload dependency for the successful final run.
+## Five-second rendering samples
 
-A separate run in Playwright WebKit on the Mac used a 1024 × 768 touch viewport. The game rendered the 902 × 468 canvas and completed selection, countdown, steering and jumping. That five-second sample measured 60 fps with an 18 ms 95th-percentile interval. An earlier warm-up tap failed to produce an airborne server frame. After the bounded input retry correction, the first tap produced airborne frames in both Chrome and WebKit. In the final WebKit trace the same brief gesture sent two samples before the server confirmed a single takeoff. The final Chrome tablet sample recorded 60 fps with a 16.7 ms 95th-percentile interval. The tablet and WebKit images include this final correction. This was a desktop WebKit engine test.
+Each sample counts browser animation frames while riding. Canvas sizes are the actual drawing buffers at the end of the sample. The game adapts its rendering resolution, so two browsers at the same viewport can finish at different sizes. These samples share the host Mac and its workload.
+
+| Browser on this Mac | Viewport | Drawing buffer | Frame rate | 95th percentile interval |
+| --- | --- | --- | --- | --- |
+| Chrome desktop | 1440 × 900 | 1092 × 510 | 42 fps | 33.4 ms |
+| Chrome tablet touch | 1024 × 768 | 766 × 397 | 50 fps | 33.4 ms |
+| Chrome phone touch | 390 × 844 | 334 × 544 | 60 fps | 16.8 ms |
+| WebKit touch | 1024 × 768 | 902 × 468 | 36 fps | 56.0 ms |
+| Chrome tablet touch at 2× pixel density | 1024 × 768 | 1010 × 524 | 31 fps | 66.7 ms |
+
+Keyboard and touch checks observed movement in the authoritative race frames. On all three Chrome touch profiles, the harness placed two fingers on the visible controls during an eligible part of the course and confirmed both a new jump and lateral movement. A tap during a fall does not start a jump. WebKit exercised a touch jump and keyboard steering. For visual comparison, open [the racecourse](desktop-course.jpg), [the tablet controls](tablet-race.jpg) and [the double-density tablet view](retina-race.jpg).

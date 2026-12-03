@@ -1,21 +1,17 @@
 {
   "result": "PASS",
-  "elapsedMs": 89635,
+  "elapsedMs": 96207,
   "clients": 100,
   "teams": 10,
-  "inputs": 7820,
-  "staleInputs": 105,
-  "frames": 79300,
+  "inputs": 6635,
+  "staleInputs": 199,
+  "frames": 66600,
   "maxFrameBytes": 3414,
   "terminalClients": 100,
   "inputActors": 100,
   "visitedLegs": 100,
   "rematchClients": 100,
   "placements": [
-    {
-      "team": 1,
-      "timeMs": 79700
-    },
     {
       "team": 2,
       "timeMs": 79700
@@ -33,24 +29,28 @@
       "timeMs": 79700
     },
     {
-      "team": 6,
+      "team": 10,
       "timeMs": 79700
+    },
+    {
+      "team": 1,
+      "timeMs": 81450
+    },
+    {
+      "team": 6,
+      "timeMs": 81450
     },
     {
       "team": 7,
-      "timeMs": 79700
+      "timeMs": 81450
     },
     {
       "team": 8,
-      "timeMs": 79700
+      "timeMs": 81450
     },
     {
       "team": 9,
-      "timeMs": 79700
-    },
-    {
-      "team": 10,
-      "timeMs": 79700
+      "timeMs": 81450
     }
   ]
 }

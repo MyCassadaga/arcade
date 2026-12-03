@@ -109,18 +109,19 @@ Missing models are shown as an explicit loading gap; no character substitutes.
 
 ## Evidence and invalidation index
 
-Candidate: `codex/reindeer-dash`, base `6085f50`; implementation/source commit
-`4bd251bbbabfabe8e0ab18f35a4550ac9197f948`, followed by the bounded matching-drive
-error handling, duplicate-rank correction and bounded jump-edge retry plus this record. Primary owns the
-final commit and exact-SHA review of [PR #53](https://github.com/MyCassadaga/arcade/pull/53).
-No implementation owner review, CI or release approval is claimed here.
+Candidate: `codex/reindeer-dash`, base `6085f50`; independent HIGH review of
+`96491f5` returned `CHANGES_REQUIRED`. The bounded correction source is
+`df94d11`, with the final local layout rule and regenerated evidence/record to be
+committed by the primary. The same independent reviewer owns correction review
+of [PR #53](https://github.com/MyCassadaga/arcade/pull/53). No worker self-review or
+release approval is claimed.
 
 | Evidence | Result and footprint |
 | --- | --- |
 | E1 — focused unit checks | **72 passed / eight files**, followed by **22 passed / two affected client files** after the additional jump-edge regression (other footprints unchanged): authoritative game rules; selected-rider controls/readiness; App entry; socket state; shared protocol; room model; posed preview/continuous handoff math; actual GLB binary rig bindings. Command: `npm run test:unit -- packages/games/src/reindeer-dash/index.test.ts apps/web/src/games/reindeer-dash/assets.test.ts apps/web/src/games/reindeer-dash/presentation.test.ts apps/web/src/ReindeerDashScreen.test.tsx apps/web/src/App.test.tsx apps/web/src/useRoomSocket.test.ts packages/shared/src/protocol.test.ts apps/worker/test/room-model.test.ts`. Local logs: `.wrangler/reindeer-qa/unit.log` and `.wrangler/reindeer-qa/client-final.log`. |
-| E2 — Worker integration | **Five passed**: capacity/legacy compatibility, 100 authenticated seats and ten active input streams, host/active-leg authority, durable recovery/rematch, and terminal results published by quiet reconciliation. Command: `npm run test:worker -- apps/worker/test/reindeer-dash.integration.test.ts`. Local log: `/tmp/reindeer-worker.log`. Reused for the final client-only corrections: Worker/core/protocol/dependency footprint is unchanged. |
+| E2 — Worker integration | **Seven passed**: capacity/legacy compatibility, 100 authenticated seats and ten active input streams, host/active-leg authority, durable recovery/rematch, terminal results published by quiet reconciliation, immediate selection projections, and surviving a guest leaving. Command: `npx vitest run --config apps/worker/vitest.config.ts apps/worker/test/reindeer-dash.integration.test.ts`. Local log: `/tmp/reindeer-review-worker.log`. The unchanged already-built static assets were sufficient for these API/DO tests; no UI asset rebuild disturbed the interactive preview. |
 | E3 — rapid candidate checks | `npm run typecheck` and `npm run lint` **passed**; logs under `.wrangler/reindeer-qa/`. Worker dry-run build **passed** and produced the isolated artifact used below. The final current-SHA broad build/test authority remains required CI. |
-| E4 — real 100-WebSocket race | **PASS, 89.635 s**, with no fixture or time acceleration: 7,820 inputs, 105 expected transition/stale rejections, 79,300 delivered frames, maximum 3,414 bytes. All 100 rider identities and all 100 legs observed; all 100 clients received results and entered fresh same-room rematch. All ten teams finished at 79.700 s with identical held inputs. [Full result](evidence/load-results.json); [source/artifact hashes and environment](evidence/load-source-hashes.json). Procedure: `node scripts/reindeer-dash-load.mjs http://127.0.0.1:8881` against a frozen external Wrangler dry-run copy with fresh local state and observability disabled. Script permits loopback targets only. |
+| E4 — real 100-WebSocket race | **PASS, 96.207 s**, with no fixture or time acceleration: 6,635 inputs, 199 expected transition/stale rejections, 66,600 delivered frames, maximum 3,414 bytes. All 100 rider identities and all 100 legs observed; all 100 clients received results and entered fresh same-room rematch. All ten teams finished (79.700–81.450 s under real local input scheduling). [Full result](evidence/load-results.json); [source/artifact hashes and environment](evidence/load-source-hashes.json). Procedure: `node scripts/reindeer-dash-load.mjs http://127.0.0.1:8881` against a frozen external Wrangler dry-run copy with fresh local state and observability disabled. Script permits loopback targets only. |
 | E5 — actual visual/motion QA | Primary owns the portable files under `evidence/`, latest Chrome relay walkthrough, desktop/phone/tablet captures and comparison against the opened approved concept. The worker opened the reference and actual captures during corrections. New rig bindings and rendering changes invalidate older rigid-leg/camera/material captures. Functional checks do not establish visual acceptance. |
 | E6 — required CI and independent review | Pending primary coordination on the final exact candidate SHA. No fabricated CI URL or self-review substitute. |
 
@@ -135,6 +136,84 @@ rendering, layout or client-state changes invalidate affected E5 captures. Build
 or dependency changes invalidate affected checks and CI. Unchanged evidence keeps
 its original identity; a new commit still requires current-SHA CI and independent
 review.
+
+## Review correction batch — `96491f5` → `df94d11`
+
+All five findings were accepted inside the frozen contract; no product scope or
+server race penalties changed. Primary retains art, runtime evidence, CI and the
+same separate HIGH reviewer.
+
+1. Chase framing samples actual posed mesh vertices once per pair/aspect, then
+   fits the subject to 78% height at an oblique angle, left of the open path. It
+   follows jump translation and avoids calibration from a collapsed fall pose.
+   Wide/narrow framing and jump-follow regressions pass. New captures supersede
+   the smaller-subject images.
+2. Fall/Recover are one-shot clamped actions sampled on authoritative server time.
+   Complete native clips are proportionally retimed for Easy/Medium; Hard holds
+   the final fallen pose before full recovery. Existing1200/1500/1800ms penalties
+   remain unchanged. All three timing tests and an actual AnimationMixer hold/
+   recovery regression pass; prior looping/truncated motion evidence is invalid.
+3. A selection join broadcasts the updated game projection after its roster
+   transaction commits. The two-client regression observes the new unready rider
+   before any selection command and verifies Begin rejects until ready.
+4. Visible local Leave uses normal App session/pointer/private-draft cleanup and
+   closes the guest socket without a host reset. Host room reset is a separate
+   labelled action. UI cleanup and remaining-race integration regressions pass.
+5. Promotion hydrates host settings from current confirmations. Later confirmed
+   field changes merge without overwriting unrelated local draft fields. The
+   settings-update→promotion→unrelated-draft regression passes.
+
+Focused correction evidence: **34 unit tests across three affected files** and
+**seven Worker integration tests passed**; current lint/typecheck passed. The
+refreshed mounted-asset contract also passed **8/8** against the final public GLBs
+(`/tmp/reindeer-review-assets.log`). Logs:
+`/tmp/reindeer-review-unit.log`, `/tmp/reindeer-review-worker.log`,
+`/tmp/reindeer-review-type.log`, `/tmp/reindeer-review-lint.log`. Unchanged engine,
+protocol, input-queue and rig-contract observations retain their original source
+identity; current-SHA CI and correction review are still required.
+
+At the primary's explicit art handoff, the same forest placements now use at most
+12 detailed trees within 40 m (side offset included) plus the matching distant LOD;
+only near trees cast detailed shadows. The supplied groomed diffuse/normal maps
+replace canvas stripes at a 10 m repeat with capped 8× anisotropy and unchanged alpha
+feathering. A distance/budget regression passes. These rendering changes require
+new desktop/phone/tablet observations; they do not invalidate Worker/core evidence.
+
+The repeated frozen 100-client run above covers the corrected backend roster code;
+its affected source/lockfile hashes match `df94d11`. The prior successful load
+remains in Git history, rather than being relabelled. Only the isolated port 8881 server
+was used and stopped; interactive port 8787 was preserved. Final layout CSS changes do
+not invalidate this API/physics/capacity/terminal/rematch evidence.
+
+## Final bounded presentation correction
+
+The primary's warm Medium filmstrip (`.wrangler/reindeer-qa/medium-review-filmstrip.jpg`,
+frames 8–12) showed the struck gift obscuring the stopped mounted pair. The primary
+explicitly authorized a presentation-only correction: confirmed impacts now tip
+and slide that gift aside over 180 ms, with the rotated lower edge grounded. Impact
+history belongs to the watched team, survives spectator focus changes, and clears
+on a new game instance; unaffected gifts stay upright. A shared soft ground contact
+shadow anchors normal and displaced gifts. Authority, obstacle geometry, collision
+and recovery intervals remain unchanged.
+
+Desktop frame-rate measurements motivated the adaptive rendering budget.
+The existing near/far forest positions and materials remain fixed; camera/shadow
+frustum culling has a 7.5 m safety margin. Rendering begins at the previous full
+quality (device ratio capped at 1.6, with a 2048 × 2048 shadow map). Only sustained pressure (at least
+40 frames over 24 ms in a 60-frame window) reduces resolution/shadow cost, within two
+bounded levels. Three healthy 60-frame windows restore each quality level. Isolated
+warm-up hitches cannot lower quality, and simulation timing is unchanged.
+
+Focused presentation, impact and budget regressions passed **21/21**
+(`/tmp/reindeer-impact-unit.log`); exact CI lint command `npm run lint` passed
+(`/tmp/reindeer-impact-lint.log`), including removal of the redundant `actor!`.
+Tests cover watched-team isolation, switch-back history, rematch restoration,
+unchanged authoritative objects, grounded tip interpolation, sustained-only cost
+reduction and full-quality recovery. Current desktop/tablet/phone fall and
+performance captures are primary-owned and replace affected prior renderer
+evidence; no visual PASS is claimed here. The `df94d11` frozen 100-client load
+source/dependency footprint is unchanged, so that backend evidence remains valid.
+Current-candidate CI and the same independent HIGH reviewer remain required.
 
 ## Bounded corrections and continuation
 
