@@ -1,3 +1,4 @@
+import { isPassiveDinoInput } from "@team-arcade/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ClientMessage, RoomView, ServerMessage, TypedGameViewerState } from "@team-arcade/shared";
 import { ApiError, isTerminalRoomSessionError, validateRoomSession } from "./api";
@@ -218,9 +219,10 @@ export function useRoomSocket(
     }
     pendingRequestIdsRef.current.add(clientMessage.requestId);
     setCommandPending(true);
-    setMessage(null);
+    const passive=clientMessage.type === "game.command" && isPassiveDinoInput(clientMessage.payload.command);
+    if(!passive)setMessage(null);
     socketRef.current.send(JSON.stringify(clientMessage));
-    resetInactivityDeadlineRef.current();
+    if(!passive)resetInactivityDeadlineRef.current();
     return true;
   }, []);
 

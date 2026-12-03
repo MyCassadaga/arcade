@@ -1,3 +1,4 @@
+import { isPassiveDinoInput } from "@team-arcade/shared";
 import { DurableObject } from "cloudflare:workers";
 import { GameRuleError } from "@team-arcade/game-core";
 import {
@@ -483,7 +484,7 @@ export class RoomDurableObject extends DurableObject<Env> {
     } catch (error) {
       if (error instanceof GameRuleError || error instanceof SystemCrawlRuleError) {
         this.sendError(socket, error.code, error.message, parsed.data.requestId);
-        if (parsed.data.type === "game.command" && (parsed.data.payload.command.type.startsWith("starGarden.") || parsed.data.payload.command.type.startsWith("ghostCircuit."))) this.sendGameState(socket, attachment.playerId);
+        if (parsed.data.type === "game.command" && (parsed.data.payload.command.type.startsWith("starGarden.") || parsed.data.payload.command.type.startsWith("ghostCircuit.") || parsed.data.payload.command.type.startsWith("dino."))) this.sendGameState(socket, attachment.playerId);
         return;
       }
       console.error(JSON.stringify({
@@ -668,10 +669,12 @@ export class RoomDurableObject extends DurableObject<Env> {
     if (this.wasProcessed(playerId, message.requestId)) {
       if (isStarCommand || isGhostCommand || isTwoTruthsCommand) throw new GameRuleError("INVALID_COMMAND", "That request ID was already used.");
       this.send(socket, { type: "command.ack", requestId: message.requestId, payload: { accepted: true } });
+      if(message.type === "game.command" && message.payload.command.type.startsWith("dino.")) this.sendGameState(socket, playerId);
       return;
     }
 
-    await this.recordPlayerActivity(playerId);
+    const passiveDino = message.type === "game.command" && isPassiveDinoInput(message.payload.command);
+    if(!passiveDino)await this.recordPlayerActivity(playerId);
 
     if (message.type === "game.command") {
       await this.handleGameCommand(socket, playerId, message.requestId, message.payload.command);
@@ -839,7 +842,7 @@ export class RoomDurableObject extends DurableObject<Env> {
       ? nextGame.state.phase === "victory" || nextGame.state.phase === "defeat"
       : nextGame.state.phase === "gameResults";
     this.persistGameMutation(
-      { ...metadata, roomPhase: isFinished ? "results" : "playing", lastActivityAt: Date.now() },
+      { ...metadata, roomPhase: isFinished ? "results" : "playing", lastActivityAt: isPassiveDinoInput(command) ? metadata.lastActivityAt : Date.now() },
       nextGame,
       scoreDelta,
       playerId,

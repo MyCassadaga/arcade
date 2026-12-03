@@ -1,3 +1,5 @@
+import { lazy, Suspense } from "react";
+const DinoOdysseyScreen = lazy(() => import("./dino-odyssey/DinoOdysseyScreen").then(module => ({default:module.DinoOdysseyScreen})));
 import { TwoTruthsScreen } from "./TwoTruthsScreen";
 import { GhostCircuitScreen } from "./GhostCircuitScreen";
 import { StarGardenScreen } from "./StarGardenScreen";
@@ -40,6 +42,8 @@ export function GameScreen({ game, room, selfId, roomCode, sessionToken, status,
   const playAgain = () => send({ type: "host.startGame", requestId: crypto.randomUUID(), payload: {} });
   const systemCrawlReplay = (replayMode: "new" | "same") => send({ type: "host.startGame", requestId: crypto.randomUUID(), payload: { replayMode } });
   const backToArcade = () => send({ type: "host.backToArcade", requestId: crypto.randomUUID(), payload: {} });
+
+  if (game.gameId === "dino-odyssey") return <section className="game-stage dino-odyssey"><Suspense fallback={<p>Opening Dinosaur Island…</p>}><DinoOdysseyScreen public={game.public} private={game.private} selfId={selfId} players={room.players} send={sendGame} connected={status === "connected"} pending={commandPending} back={onBackToArcade ?? backToArcade} /></Suspense></section>;
 
   if (game.gameId === "two-truths") return <section className="game-stage two-truths"><TwoTruthsScreen game={game} players={room.players} selfId={selfId} isHost={self?.isHost === true} roomCode={roomCode} sessionToken={sessionToken} disabled={status !== "connected" || commandPending} sendGame={sendGame} playAgain={playAgain} backToArcade={backToArcade} /></section>;
 
