@@ -2,48 +2,51 @@
   "formatVersion": 3,
   "managed": {
     ".agents/skills/create-issue-packet/SKILL.md": {
-      "sha256": "52fccd278b0c5a5799f039e185e7e77be0819dfc66985bb280421b220c98a0df"
+      "sha256": "98fd5a4c1629b5af9ceb91901f70ae42986ec4c4aa2df1a1bd634a9ff731a2ee"
     },
     ".agents/skills/initialize-ai-workflow/SKILL.md": {
-      "sha256": "f05219da7cbfd2040cae5ec042f0873cb9b2e5e979c9e81fdf94a074e0609482"
+      "sha256": "635d2e7d324484e8167b9dc4e08b20c8a875436b89faa2da112c61e735140383"
     },
     ".agents/skills/work-issue/SKILL.md": {
-      "sha256": "4396c49aa1bdc55de3973423778fea0c632da4f1ff46b4e0d580aa6ea55fe0d2"
+      "sha256": "7a06582b3788518a4768672fd157b689e354d11727a35a5c49759c228f269e91"
     },
     ".codex/agents/pw_coordinator.toml": {
-      "sha256": "af74f73271904cdf1a10d2dad92ca4a8a145f55f438e088fe6505469b3054b71"
+      "sha256": "92d14034947a28db60bfa7553d2be1862fbb457b63771dc6495ecb5fd4bea39a"
     },
     ".codex/agents/pw_designer.toml": {
-      "sha256": "fc39c9ee36f235cd92c9129ba61f065ddb8a535ecc38c023dcd14a2efdab6d2d"
+      "sha256": "f3741ee54025778b0624fe30534549a080c3309193d30f996c9510cc2e316b23"
     },
     ".codex/agents/pw_reviewer.toml": {
-      "sha256": "c8a92516358f8fc7905234b17ff57c3e517ab3f1ac5bc7c437b62b2cb5920240"
+      "sha256": "ec84dd87e5c59c4cf554b51df15c8fe22993d3bbc2dc3777f1aa1e2210cecaaf"
     },
     ".codex/agents/pw_reviewer_high.toml": {
-      "sha256": "aa60ed1cc276e6562103966cba02822ab2e448dcc364fdae98109d3b69318fcf"
+      "sha256": "d04ac9ece5aea263e4c74fea5b01ca08a93c22a8d1ac8761c78a17f2c7ae821c"
     },
     ".codex/agents/pw_worker.toml": {
-      "sha256": "1fd0c17019906216ad8d4522df2d8a7cb23d7ec43d162b642af9d57ed9185ec5"
+      "sha256": "a59c63d3b26b5122bb04a81961cb56b9ee397b487d458abe8f888dbcdd5a4290"
+    },
+    ".codex/portable-workflow/models.py": {
+      "sha256": "fae10a7bf58b570a51d9e114e1004ed23774dcfe4c2de5f66071e4924b4dc4a4"
     },
     "AGENTS.md": {
-      "block_sha256": "31738943589b6571d23c19e1edcbc1f7a5ab52292ff95047ab78da72150c949b",
-      "sha256": "c434a5f58c6b3387e75e4d62e0e41bd31c2206a30bbe377d20f0dfefee2853da"
+      "block_sha256": "e53b77669eca602a5a4052c3f5790c86be8ab2723054b19d7a4257dbd4bc05bd",
+      "sha256": "47647416150ad6baf8fac85fa02ac75614dfe25c49e5492ff8a8c07f694fb0fb"
     },
     "docs/AI_ISSUE_WORKFLOW.md": {
-      "sha256": "b7309cc70338db55573306090439ce2df69a53fc40bb3a431d5c0f46151d7267"
+      "sha256": "99bc80ee58d6552466542b63d0d5ed642fe0f9f7390881b38438d0e6089c7ac3"
     },
     "docs/AI_WORKFLOW_COORDINATOR.md": {
-      "sha256": "c1f64bb6a4defb711c88e2cff0b9c14e1e28abdeef4c5af9c94bb50cf5a47595"
+      "sha256": "0e19f348b901c708be386190b7f0690dd33d0f6a5ac36646ea2d287d6c92102c"
     },
     "docs/AI_WORKFLOW_MODELS.md": {
-      "sha256": "8404092c7b178003c7ea84088215689ec0576befa7a7d694c5d999dc960ebd0a"
+      "sha256": "1b471bca5a2472fd8b7315f52f3eb269a6dec7b17ee17b6934eb4fb5212fa19c"
     },
     "docs/AI_WORKFLOW_RELEASE.md": {
-      "sha256": "96b111d2861ccb4a3c47f455dfd98336f078280a25793c8b2c6de4bda2bb2a53"
+      "sha256": "6f34595259685065f76cf290e75de9ef5203413d711768be41f442bcc74a2b4c"
     },
     "docs/templates/AI_ISSUE_TEMPLATE.md": {
-      "sha256": "43a7cd5cc97a82cf64c8b26f6ea31e3bfd359a9f91f3081897eba22aa99ca943"
+      "sha256": "249a1b5e4fcf18ab32ac56fa27378d87acd248ebf9b091c307fc9877f2aca647"
     }
   },
-  "manifest_sha256": "6e7fe535e2b3b18a845f11865b57e0a0fc4804618f3d6b31f10fc68d9f5374cb"
+  "manifest_sha256": "05913c7b414b443b66281eb87d54c9ea206bc25b572b5093ec4217f92f731cca"
 }

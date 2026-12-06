@@ -56,7 +56,7 @@ release procedure/integration change, publish one canonical release record on th
 Reuse valid evidence for an unchanged independently reviewed repository runbook. A new or
 consequential procedure/integration delta gets focused inspection from the existing
 independent reviewer as applicable; Patch approval does not create an automatic extra
-review stage or require another Astra pass.
+review stage or require another design pass.
 
 - Issue/PR; risk; contract/design version; reviewed base SHA and head SHA; clean diff.
 - Independent reviewer/run and exact PASS; AC/evidence index; required CI; UI evidence.
@@ -82,11 +82,16 @@ base/integration mapping, release procedure version, target and exact action set
 that the approval came from the owner-designated Patch identity/session or configured
 coordinator; a bare role name or summary is insufficient. Do not claim the owner just
 approved that SHA. Patch may execute through available native tools or dispatch the exact
-authorized actions to the existing sole Sol implementation owner; this does not create
+authorized actions to the existing sole implementation owner; this does not create
 another implementer. The worker checks the underlying owner grant and exact approved-action
 record without requiring an artificial human relay. Without a valid grant, present one
 direct owner request for the exact release record and all known merge/deploy/migration/
 provider/postcheck/recovery actions. Approval of only a subset grants only that subset.
+
+Recheck each narrow grant separately at action time. A standing release grant does not
+renew or substitute for an expired, consumed or revoked one-shot credential/action
+permission; record and respect its independent use/time/target limits. Never reuse a
+one-shot grant merely because standing release authority remains valid.
 
 Sequential actions already covered by one authorization need no separate prompts. If a
 protected-branch merge automatically deploys, authorize merge and deployment together;
@@ -119,8 +124,10 @@ Execute only the authorized order and bounds. On failure or unknown outcome, sto
 declared condition, inspect actual state without blind retry, and perform only enumerated
 recovery. A required capability that is unavailable is a real blocker. After release,
 record actual reviewed source, merge method and resulting commit/tree, build/artifact and
-deployed identity plus bounded postcheck results. A successful HTTP response alone does
-not prove deployment identity. Distinguish reviewed, authorized, merged, deployed and
+deployed identity plus bounded postcheck results in the existing issue state entry. Verify
+completion before dispatching the next issue/release scope for the target; explicit owner
+reprioritization of blocked work must preserve its unique work and continuation.
+A successful HTTP response alone does not prove deployment identity. Distinguish reviewed, authorized, merged, deployed and
 verified, then notify the owner of completion, failure or needed action.
 
 At positive stop with a valid grant, route automatically through Patch authorization,

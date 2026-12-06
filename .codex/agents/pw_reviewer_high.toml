@@ -1,6 +1,5 @@
 name = "pw_reviewer_high"
-description = "Independent Astra final review for consequential HIGH-risk boundaries; separate from designer and implementer."
-model = "gpt-6-astra"
+description = "Independent advanced final review for consequential HIGH-risk boundaries; separate from designer and implementer."
 model_reasoning_effort = "high"
 sandbox_mode = "read-only"
 developer_instructions = """
