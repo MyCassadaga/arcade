@@ -1,4 +1,4 @@
-# Portable issue workflow v3.3
+# Portable issue workflow v3.6
 
 This is the procedural authority for issue work. The issue is the canonical intent,
 decision and evidence record; the PR links to it. Do not copy the full record into
@@ -7,6 +7,16 @@ and existing architecture documents. Role dispatch is in `AI_WORKFLOW_MODELS.md`
 release mechanics are in `AI_WORKFLOW_RELEASE.md`. Load only the relevant sections.
 
 ## 1. Packet — intent before implementation
+
+Advice, questions, explanation and read-only diagnosis authorize inspection and reporting
+only. A question during authorized work does not amend the scope or abandon that work;
+answer it and continue the established contract unless the owner explicitly changes it.
+Drafting a packet does not file it or authorize Work. Requested filing of an already-written
+ticket needs no model handoff; an authorized publisher performs the durable issue write.
+When Patch is asked for substantive discovery or to shape a ticket, use the existing
+read-only `pw_designer`; Patch or another authorized publisher records its result. Simple
+questions need no handoff. A user may instead use a separate verified chat using the advanced model
+for read-only discovery and tickets; it is optional, not a mandatory preparatory chat.
 
 Use `templates/AI_ISSUE_TEMPLATE.md` through **Scope contract** only. Preserve the
 original request as an accurate excerpt with a durable source reference, or quote
@@ -29,12 +39,31 @@ If the tracker is unavailable, deliver the draft and say it was not posted.
 including updating the issue/PR, in-scope corrections and non-destructive tests in
 safe local/preview resources. Preserve unrelated work. Confirm ordinary PR/preview
 CI does not itself deploy to production or perform unauthorized provider writes
-before pushing. Use approved repository mechanisms; do not change CI to evade a gate.
+before pushing. Apply section 4 admission checks before publication or any CI trigger.
+Use approved repository mechanisms; do not change CI to evade a gate.
+
+Straightforward authorized issues can go directly to Patch; the sole worker autonomously
+handles bounded implementation, ordinary corrections and required independent review.
+No extra preparatory chat or manual model switch is required when native dispatch can
+start the configured worker.
 
 Read the original request, issue plus material comments, applicable instruction
 chain, working state and relevant profile/map entries. Establish one implementation
-owner and confirm role availability using `AI_WORKFLOW_MODELS.md`. An uninitialized
-profile is a navigation gap: discover the facts needed for this issue read-only and
+owner and confirm role availability using `AI_WORKFLOW_MODELS.md`. Before creating a
+branch or draft, inspect overlapping issues/PRs, working trees and prior branches,
+including unpublished commits and dirty work. Keep one active issue/release scope per
+target, one owner, one branch and one draft. Reuse the established lane; supersede it
+only after unique work is accounted for, preserved or deliberately dispositioned under
+owner authority. An idle or blocked lane is not abandoned. Start the next issue only
+after verified release or defined non-release completion, or explicit owner
+reprioritization when blocked, recording how existing work is retained.
+
+Keep one compact current-state entry in the existing issue record, distinguishing local
+branch/dirty state/head, published PR/head, exact CI run/result/tested SHA, independently
+reviewed base/head, approval/merge identity, and deployed identity/postchecks. Do not
+infer a later state from an earlier one or create another status system.
+
+An uninitialized profile is a navigation gap: discover the facts needed for this issue read-only and
 record them, rather than force a whole-repository mapping exercise. Unknown release
 facts block release, not independent safe work. Missing facts that affect safe
 implementation block that part of work.
@@ -43,6 +72,8 @@ Compare original intent, packet and proposed behavior before editing. Correct
 clerical packet errors with a short explanation. If a material mismatch exists,
 do not implement the conflicting part; present the mismatch and recommended
 resolution together. Faithful capture plus Work authorization needs no new approval.
+For each proposed required input or approval, ask what the person would supply,
+what decision it changes, and whether existing evidence already answers it.
 
 Use the profile/map as an index; inspect current source, relevant callers/consumers,
 permissions, storage, jobs and provider effects far enough to find plausible
@@ -52,13 +83,19 @@ relevant changes invalidate them. Update only affected architecture/map sections
 Record one **Execution record** below the contract. It adds a repository-grounded
 approach, affected paths/invariants, risk, selected roles and AC/failure-mode evidence
 plan; it does not repeat or redefine the product specification. For nontrivial or
-HIGH work, request one bounded Astra design pass. Give Astra the contract, verified
-source, relevant invariants and risks, and only the material questions. Astra returns
+HIGH work, request one bounded pass from the configured designer. Give the designer the
+contract, verified source, relevant invariants and risks, and only the material
+questions. The designer returns
 the selected approach, architecture fit, necessary storage/API/UI changes, affected
 paths, invariants and failure modes, validation needs and unresolved material questions.
-Astra does not own tests, Git/status loops or release bookkeeping. A trivial change
+A prior direct design decision can satisfy this substantive design gate when its verified
+contract, source, invariants, risks and selected approach still match the current issue;
+record its source and why it applies rather than requesting another pass. Discovery or
+ticket drafting alone does not satisfy mandatory design. Reuse a qualifying decision from a
+separate verified advanced-model chat. Tests, Git/status loops and release bookkeeping
+remain with the roles that own them. A trivial change
 following a verified, already-approved pattern only needs the worker's concise
-path/test note. Do not add a routine second plan reviewer to an Astra-designed solution.
+path/test note. Do not add a routine second plan reviewer to a solution chosen by the configured designer.
 
 Default to reuse of existing pages, routes, components, services, data models and
 permissions. Do not create a page for a process change when an existing page can
@@ -66,7 +103,7 @@ reasonably support it. Avoid speculative abstractions, dependencies, roles, tabl
 infrastructure, renamed concepts and unrelated cleanup. Smallest coherent means
 fixing the actual problem across affected paths, not a brittle line-count shortcut.
 
-Astra may select a bounded internal redesign within the approved outcome: record
+The designer may select a bounded internal redesign within the approved outcome: record
 why reuse/smaller change fails, the alternative, compatibility and verification.
 Before coding a new page, major UI, table, service, provider, role, dependency,
 background process or configuration system, perform a scope-shape check: is it needed
@@ -82,7 +119,7 @@ technical necessity or Work authority alone grants no production authority.
 Freeze the behavior and chosen approach in the execution record, noting the Work
 authorization and design decision. Workers can make ordinary implementation choices
 inside it. A material amendment records changed boundary, evidence/reason, authority
-(user message or Astra's in-scope engineering decision), affected AC/design/evidence,
+(user message or the designer's in-scope engineering decision), affected AC/design/evidence,
 and continuation point. Only meaningful amendments need recording. Review preferences
 and agent ideas do not become approved requirements.
 
@@ -90,9 +127,9 @@ and agent ideas do not become approved requirements.
 
 | Lane | Trigger | Design / final review | Evidence depth |
 |---|---|---|---|
-| ROUTINE | Copy, docs, bounded styling, pure isolated logic without sensitive effects | Existing pattern can skip Astra; independent Sol review | Relevant checks; UI preview when behavior/layout changes |
-| STANDARD | Ordinary UI/API/state using established patterns | Astra unless genuinely trivial pattern; independent Sol review | Focused tests, affected integration and configured CI |
-| HIGH | Auth/permissions/privacy/security, money, existing-data/schema mutation, provider effects, concurrency/idempotency, mutating jobs, destructive or sensitive shared foundations | Astra design and fresh independent Astra final reviewer | Failure/negative paths, compatibility/recovery, affected suites and required CI |
+| ROUTINE | Copy, docs, bounded styling, pure isolated logic without sensitive effects | Existing pattern can skip design; independent routine reviewer | Relevant checks; UI preview when behavior/layout changes |
+| STANDARD | Ordinary UI/API/state using established patterns | Configured designer unless genuinely trivial pattern; independent routine reviewer | Focused tests, affected integration and configured CI |
+| HIGH | Auth/permissions/privacy/security, money, existing-data/schema mutation, provider effects, concurrency/idempotency, mutating jobs, destructive or sensitive shared foundations | Configured designer and fresh independent HIGH reviewer | Failure/negative paths, compatibility/recovery, affected suites and required CI |
 
 Apply repository-specific additional risks. Small diffs can be HIGH; do not downgrade
 to save cost. Trace only applicable risks. For auth, test unauthorized actors and
@@ -100,9 +137,9 @@ cross-boundary access; for money, relevant precision, replay and persistent inva
 for migrations, historical state, deterministic pre/postconditions and failure bounds.
 Do not expand product scope because the risk is higher.
 
-Implement the frozen approach with one owner. Sol owns ordinary implementation detail
+Implement the frozen approach with one owner. The worker owns ordinary implementation detail
 after design freeze. If a material design assumption actually fails, pause affected
-work and send Astra one focused escalation: evidence, violated assumption, smallest
+work and send the designer one focused escalation: evidence, violated assumption, smallest
 alternatives and recommended resolution. Do not request a fresh whole design or restart
 whole-repository discovery. Record unrelated improvements in one brief deferred note;
 do not automatically create issues. Return consolidated findings through the primary,
@@ -112,10 +149,49 @@ not through the user as a relay.
 
 Map each AC and important failure mode to evidence. Use the repository's existing
 commands and test infrastructure, confirmed from tracked configuration. During edits,
-run focused tests and affected integration. On the first stable candidate, run useful
-local rapid feedback such as an affected build, type or schema check, then push and use
-required CI as the normal broad-suite authority. Do not weaken meaningful assertions,
-suppress failures, bypass required checks, or add a new test stack merely for the issue.
+run focused tests and affected integration. Freeze the base/head, then run the actual
+full suite and build once through required CI, subject to repository gates; do not
+routinely duplicate them locally. Use required CI as the normal broad-suite authority.
+A repository-required local check or a concrete CI gap still applies. Do not weaken
+meaningful assertions, suppress failures, bypass required checks, or add a new test stack
+merely for the issue.
+
+Before any push, draft creation/synchronization (including a correction to an already-open
+draft), dispatch or retry that could launch CI, inspect actual trigger/admission semantics,
+tracked workflow/configuration, trust, side effects, required checks and existing runs.
+Publication itself may admit restricted CI. Complete review first when the repository
+requires it for self-hosted admission: if publication triggers that admission, independently
+inspect the frozen local base/head diff before publication. Immediately before each covered
+triggering action, verify any separately required runner/credential permission is current,
+exact and unconsumed; then publish exactly the inspected candidate and collect terminal
+checks. If automatic registration/admission would precede a required grant being bound,
+or prerequisites otherwise cannot be safely ordered, stop that action; do not weaken controls.
+For manual-dispatch self-hosted flows that safely queue without runner admission, bind
+required authorization to the queued run before credential creation/runner admission.
+Request permission at its covered action, not unnecessarily earlier.
+Deduplicate against a matching run for the same candidate/configuration and required
+checks; a historical run is never promoted to a new tested SHA. Review and safe hosted
+checks may overlap where repository policy permits. Pre-run inspection is not release readiness.
+Final independent PASS and terminal successful required CI for the exact candidate may
+arrive in either order without another review of identical source merely for sequencing;
+new failures or material evidence invalidate affected conclusions and require correction.
+
+In each repository, keep local and CI runtime versions, lockfile/install mode,
+test settings and worker limits equivalent. Use narrowly scoped emulator exceptions
+only when justified by a concrete environment constraint, recorded with affected settings, parity
+gap and compensating evidence. Prefer standard hosted Linux where appropriate and
+permitted only after verifying applicable allowance and an enforceable owner-approved
+spend ceiling, including $0. If those facts are unavailable, retain the authorized
+existing path or report required CI blocked. Preserve the same trust, required checks
+and least privilege. INSTALL authority never permits CI configuration, billing or
+native protection changes; issue work also needs applicable separate authority for them.
+Record these verified facts in the existing profile command/CI/resource rows and issue
+evidence; no new form is needed.
+
+Cancel only an obsolete same-lane test-only candidate run where cancellation is
+authorized, after checking its side effects and cleanup obligations. Keep unrelated runs,
+required current-candidate checks, postmerge/deploy/migration jobs and any run with
+unknown effects safe. A desired cost saving is not cancellation authority.
 
 For each correction, make a compact validation-impact determination across only the
 categories that could be affected: docs/workflow, UI/rendering, client state,
@@ -153,13 +229,19 @@ requires targeted verification, not an unsupported reuse claim.
 A new candidate commit always needs applicable new independent review and current-SHA
 required CI. It does not erase every unaffected impact-based observation. Never relabel an old test run as
 executed at the new SHA. Record its original identity and the reason it still applies.
-Use a one-sentence reuse rationale for each unchanged observation.
+Use a compact shared reuse reference and reason for observations with the same unchanged
+footprint; do not repeat identical prose for each item.
 Base changes require inspection of the new combined diff and affected evidence.
 
 ## 5. Independent review and corrections
 
-Stabilize a commit, expose the base-to-head diff in the draft PR, obtain checks and
-applicable UI evidence, then start a separate read-only reviewer context for the lane.
+Stabilize a commit and applicable UI evidence, then start a separate read-only reviewer
+context for the lane. Use the draft PR diff where publication is permitted; when publication
+would admit CI requiring prior review, supply the frozen local base/head diff instead.
+This applies to initial publication and every correction/synchronization of an existing
+draft. Publish only after section 4 admission prerequisites hold. Required checks may run
+in parallel only under those rules and repository policy; their final exact-candidate
+results and independent PASS are both required at readiness.
 Supply contract/original reference, frozen design/amendments, base/head identities,
 source locations and evidence index. The reviewer independently reads the actual full
 relevant base-to-head diff and affected paths; implementer summaries are leads, not proof. The reviewer
@@ -180,7 +262,8 @@ probability does not excuse credible catastrophic consequences. Preferences are 
 scope amendments. If no blocking defect remains, return PASS without invented polish.
 
 The worker accepts or contests findings with evidence and batches accepted corrections.
-Re-run affected evidence, create the new candidate, obtain required CI and re-review.
+Re-run affected evidence, create the new candidate, obtain exact new required CI and
+re-review under the same admission and overlap rules.
 Normally retain the same independent reviewer for the correction diff, original
 findings, directly affected callers/invariants and newly exposed defects. Start fresh
 only for compromised independence, unreliable context, material redesign or a
@@ -198,7 +281,7 @@ never reset attempt history automatically.
 
 Escalate or stop when the same invariant repeatedly fails, the design is unstable, a
 material dispute remains, a required capability is unavailable, or scope/safety
-authority is reached. One focused Astra escalation may resolve an actual in-scope
+authority is reached. One focused escalation to the designer may resolve an actual in-scope
 assumption failure. Do not stop merely because the SHA changed, CI must rerun, an
 ordinary implementation choice is needed, or a contract-preserving test needs an
 intentional update; never weaken meaningful assertions. Report a blocker with current

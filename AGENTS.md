@@ -1,5 +1,5 @@
 <!-- portable-codex-workflow:begin -->
-## Portable Codex workflow v3.3
+## Portable Codex workflow v3.6
 
 For issue packets use `create-issue-packet`; for “Work issue X” use `work-issue`,
 including work delegated by the configured coordinator under verified issue authority.
@@ -11,7 +11,9 @@ only when planning or executing release. Repository facts live in
 instructions still apply. Report a material conflict instead of silently choosing
 weaker controls. Archived workflow files are historical, not active procedure.
 
-Preserve the original request and the compact issue contract. Installed workflow
+Advice and questions authorize read-only inspection/reporting; they do not amend active
+scope. Drafting a packet, requested filing and Work authority are distinct. Preserve
+the original request and the compact issue contract. Installed workflow
 files and their receipt normally remain version controlled. Work authorization
 covers in-scope edits, safe local/preview validation, ordinary corrections, a
 feature branch and draft PR. It does not itself authorize product expansion or
@@ -20,8 +22,10 @@ standing owner-to-Patch delegation for reviewed merge, deployment, production,
 provider, configuration, migration and recovery actions. Respect platform permissions
 and separately authorized action boundaries.
 
-Use one implementation owner. Explicitly delegate substantive design to the
-configured Astra designer and final review to a separate read-only reviewer,
+Keep one active issue/release scope per target and one implementation owner, branch
+and draft PR. Reconcile overlapping prior work before dispatch and verify completion
+before starting the next scope. Explicitly delegate substantive design to the
+configured designer and final review to a separate read-only reviewer,
 as routed by `docs/AI_WORKFLOW_MODELS.md`. Never claim a model switch or independent
 review merely from a role label. Reviewer summaries do not replace actual diff
 inspection. HIGH risk increases verification depth, not product scope.

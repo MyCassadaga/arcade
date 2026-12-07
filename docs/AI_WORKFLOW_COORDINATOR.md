@@ -36,12 +36,29 @@ explicitly owner-authorized queue semantics may carry only its defined Work auth
 
 ## Ownership and dispatch
 
+Keep one active issue/release scope per target, one owner, one branch and one draft PR.
+Inspect overlaps, prior branches, unpublished commits and dirty work before creating
+anything. Reuse or supersede an existing lane only once its unique work is accounted for
+and the disposition is authorized. Verify release or defined non-release completion
+before starting the next issue; a blocked lane needs explicit owner reprioritization,
+not implied abandonment. Use the issue's existing compact state entry to distinguish
+local/dirty/head, published PR/head, exact CI run/result/tested SHA, reviewed base/head,
+approval/merge and deployed identity/postchecks. No additional status machinery.
+
+Advice and questions remain read-only and do not amend active scope. Drafting, requested
+filing and Work authority are distinct. For substantive discovery or ticket shaping,
+route to existing read-only `pw_designer`; an authorized publisher makes durable writes.
+Simple questions or filing an already-written ticket need no handoff. Straightforward
+Work can come directly to Patch, which dispatches the sole configured worker for bounded
+implementation, corrections and required review. A separate verified discovery chat using the advanced model is optional; reuse a current substantive design decision under the issue procedure,
+without an automatic second pass or a manual model switch.
+
 Before dispatch, inspect actual current repository state and the issue/PR, existing
 worker, branch/worktree, continuation, frozen design and reviewer identities. Resume an
 established lane; an idle worker does not abandon ownership. Resolve ambiguous or
 conflicting owners before work and never create a parallel implementation lane. A
-coordinator is not an implementer, designer or reviewer, and never uses Astra merely
-for coordination. Patch normally coordinates; it may assume the single-worker role
+coordinator uses the execution setting for new coordination dispatches and leaves
+implementation, design and review to their assigned roles. Patch normally coordinates; it may assume the single-worker role
 only after an explicit reassignment made under the issue policy, with no overlapping lane.
 
 Repository facts never carry across repositories. When offline or after interruption,

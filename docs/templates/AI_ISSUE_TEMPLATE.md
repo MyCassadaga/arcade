@@ -26,6 +26,7 @@ Intent comparison: <faithful, or material mismatch and resolution>
 Contract/design version: <v1, then meaningful amendments only>
 Risk + reason: <ROUTINE/STANDARD/HIGH>
 Owner / designer / reviewer: <role, run IDs and model dispatch evidence>
+Current state: <local branch/dirty/head; published PR/head; exact CI run/result/tested SHA; reviewed base/head; approval/merge; deployed identity/postchecks; existing overlap disposition>
 Relevant source/map: <verified paths + identity; affected callers/effects>
 Selected approach: <smallest coherent reuse; rationale if internal redesign necessary>
 Compatibility / invariants: <relevant only>

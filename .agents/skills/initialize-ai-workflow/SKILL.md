@@ -24,12 +24,15 @@ explicit delegation creates no authority and leaves existing release authority u
    reports, stage snapshots or versioned package directories. Stable active paths upgrade
    in place. Inspect current branch, index and unrelated changes before writes. Reuse an
    appropriate workflow feature branch or an isolated worktree; preserve unrelated work.
-2. Reconcile owned non-Astra model/effort fields to `gpt-6.1-sol` / `medium` while preserving
-   custom role instructions. Set the project default from the worker policy; preserve
-   unrelated settings, profiles, sandbox, approvals, MCP/tools and release authority.
-   Inspect named profiles/session overrides for contradictory effective coding policy and
-   reconcile relevant owned overrides deliberately. Do not claim the current chat switched;
-   use the client selector when its override still controls the session.
+2. Preserve repository role instructions, effort and sandbox policy within the active
+   workflow. Reconcile old model fields out of the workflow role TOMLs so dispatch
+   reads the shared host settings under `docs/AI_WORKFLOW_MODELS.md`. Stage stock
+   launch-pin removal only when the installer can identify its source. Preserve mixed
+   project settings and named-profile launch choices. Resolve ambiguous config in the
+   stage. Repository installation leaves host settings and the running chat untouched.
+   Initialize the host file only when explicitly requested. Verify native capability
+   before dispatch; delegate the configured worker when the active chat cannot be
+   verified at the matching model and effort.
 3. Inspect obsolete workflow docs, agents, archives, versioned directories and backups for
    ownership, provenance and active references. Migrate unique useful facts/instructions,
    then remove proven redundant tracked copies in this reviewed workflow commit; Git
@@ -64,4 +67,8 @@ Inspect tracked source/configuration read-only to fill needed repository facts i
 Preserve an existing map; update only materially changed facts. Confirm actual model
 and native delegation availability using `docs/AI_WORKFLOW_MODELS.md`, including
 configuration/session overrides. Do not retrieve secrets, alter application/runtime
-or CI files, change global/account settings, access production, or deploy.
+or CI files, billing, native protections or global/account settings, access production,
+or deploy. Read existing runtime/lockfile/test/worker settings and CI allowance/spend
+facts only as needed; INSTALL does not grant authority to change them. Preserve the
+authorized existing CI path if new hosted-run allowance or an enforceable owner-approved
+ceiling is unknown; report required CI blocked when that path cannot run safely.
