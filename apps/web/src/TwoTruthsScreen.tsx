@@ -38,7 +38,7 @@ function TwoTruthsPhase({ game, players, selfId, isHost, roomCode, sessionToken,
     <div className="tt-seal" aria-hidden="true">✉<span>2 + 1</span></div>
     <p>Load the prepared game file without opening it. No statement preview. The host plays blind too.</p>
     <p>1–12 players. One round per connected survey respondent. Correct guesses earn 1 point.</p>
-    <p>Respondents start at 0 and sit out their own round. Players without a matching response start at −1 and guess every round. That gives everyone the same maximum score. Missing or wrong guesses earn 0.</p>
+    <p>Everyone starts this game at 0. Respondents sit out their own round. Players without a matching response can guess every round. Missing or wrong guesses earn 0.</p>
     {view.loaded ? <>
       <h3>Game file sealed</h3>
       <p>{view.totalRounds} {view.totalRounds === 1 ? "response" : "responses"} loaded · {connectedCount} {connectedCount === 1 ? "player" : "players"} connected · {namesReady.length} {namesReady.length === 1 ? "round" : "rounds"} available</p>
