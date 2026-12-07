@@ -1,4 +1,4 @@
-import type { PlayerView, RoomPhase, RoomView } from "@team-arcade/shared";
+import type { ReindeerSettings, PlayerView, RoomPhase, RoomView } from "@team-arcade/shared";
 
 export interface StoredPlayer extends PlayerView {
   joinedAt: number;
@@ -8,6 +8,8 @@ export interface StoredPlayer extends PlayerView {
 }
 
 export interface RoomMetadata {
+  dedicatedRaceRoom?: boolean;
+  reindeerSettings?: ReindeerSettings;
   roomCode: string;
   selectedGameId: string | null;
   roomPhase: RoomPhase;
@@ -33,6 +35,9 @@ export function chooseHostSuccessor(players: readonly StoredPlayer[]): StoredPla
 
 export function projectRoom(metadata: RoomMetadata, players: readonly StoredPlayer[]): RoomView {
   return {
+    maxPlayers: metadata.reindeerSettings?.maxPlayers ?? 12,
+    ...(metadata.dedicatedRaceRoom ? { dedicatedRaceRoom: true } : {}),
+    ...(metadata.reindeerSettings ? { reindeerSettings: metadata.reindeerSettings } : {}),
     roomCode: metadata.roomCode,
     selectedGameId: metadata.selectedGameId,
     roomPhase: metadata.roomPhase,

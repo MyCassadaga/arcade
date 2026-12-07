@@ -1,3 +1,4 @@
+import { ReindeerDashScreen } from "./ReindeerDashScreen";
 import { TwoTruthsScreen } from "./TwoTruthsScreen";
 import { GhostCircuitScreen } from "./GhostCircuitScreen";
 import { StarGardenScreen } from "./StarGardenScreen";
@@ -27,9 +28,10 @@ interface GameScreenProps {
   send: (message: ClientMessage) => boolean;
   recordActivity: () => void;
   onBackToArcade?: (() => void) | undefined;
+  onLeaveRoom?: (() => void) | undefined;
 }
 
-export function GameScreen({ game, room, selfId, roomCode, sessionToken, status, commandPending, send, recordActivity, onBackToArcade }: GameScreenProps) {
+export function GameScreen({ game, room, selfId, roomCode, sessionToken, status, commandPending, send, recordActivity, onBackToArcade, onLeaveRoom }: GameScreenProps) {
   const self = room.players.find((player) => player.id === selfId);
   const sendGame = (command: GameCommand) => send({
     type: "game.command",
@@ -40,6 +42,8 @@ export function GameScreen({ game, room, selfId, roomCode, sessionToken, status,
   const playAgain = () => send({ type: "host.startGame", requestId: crypto.randomUUID(), payload: {} });
   const systemCrawlReplay = (replayMode: "new" | "same") => send({ type: "host.startGame", requestId: crypto.randomUUID(), payload: { replayMode } });
   const backToArcade = () => send({ type: "host.backToArcade", requestId: crypto.randomUUID(), payload: {} });
+
+  if (game.gameId === "reindeer-dash") return <ReindeerDashScreen key={game.public.gameInstanceId} game={game} selfId={selfId} isHost={self?.isHost === true} connected={status === "connected"} sendGame={sendGame} playAgain={playAgain} backToArcade={backToArcade} leaveRoom={onLeaveRoom} />;
 
   if (game.gameId === "two-truths") return <section className="game-stage two-truths"><TwoTruthsScreen game={game} players={room.players} selfId={selfId} isHost={self?.isHost === true} roomCode={roomCode} sessionToken={sessionToken} disabled={status !== "connected" || commandPending} sendGame={sendGame} playAgain={playAgain} backToArcade={backToArcade} /></section>;
 

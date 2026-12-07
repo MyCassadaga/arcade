@@ -8,6 +8,8 @@ import {
   type GameId,
   type RoomSessionResponse
 } from "@team-arcade/shared";
+import { DEFAULT_REINDEER_SETTINGS, type ReindeerSettings } from "@team-arcade/shared";
+import { ReindeerSettingsForm } from "./ReindeerDashScreen";
 import { ApiError, createRoom, isTerminalRoomSessionError, joinRoom, validateRoomSession } from "./api";
 import { useRoomSocket } from "./useRoomSocket";
 import { GameScreen } from "./GameScreen";
@@ -77,8 +79,11 @@ function EntryScreen({ initialCode, initialError, onRoomSession, onSoloSession }
   onRoomSession: (session: RoomSessionResponse) => void;
   onSoloSession: (session: RoomSessionResponse, gameId: SoloGameId) => void;
 }) {
+  const themed = window.location.pathname === "/reindeer-dash";
   const [mode, setMode] = useState<EntryMode>(initialCode ? "join" : "create");
   const [displayName, setDisplayName] = useState("");
+  const [raceRoom, setRaceRoom] = useState(themed);
+  const [raceSettings, setRaceSettings] = useState<ReindeerSettings>({ ...DEFAULT_REINDEER_SETTINGS });
   const [roomCode, setRoomCode] = useState(initialCode);
   const [error, setError] = useState<string | null>(initialError);
   const [submitting, setSubmitting] = useState(false);
@@ -102,11 +107,11 @@ function EntryScreen({ initialCode, initialError, onRoomSession, onSoloSession }
     setSubmitting(true);
     try {
       const nextSession = mode === "create"
-        ? await createRoom(parsedName.data)
+        ? await createRoom(parsedName.data, raceRoom ? raceSettings : undefined)
         : await joinRoom(parsedCode?.data ?? "", parsedName.data);
       safeStorage.setItem(sessionStorageKey(nextSession.roomCode), JSON.stringify(nextSession));
       storeMultiplayerRoomPointer(nextSession.roomCode);
-      window.history.replaceState(null, "", `/?room=${encodeURIComponent(nextSession.roomCode)}`);
+      window.history.replaceState(null, "", `${raceRoom || themed ? "/reindeer-dash" : "/"}?room=${encodeURIComponent(nextSession.roomCode)}`);
       onRoomSession(nextSession);
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : "Something went wrong. Please try again.");
@@ -132,10 +137,10 @@ function EntryScreen({ initialCode, initialError, onRoomSession, onSoloSession }
   };
 
   return (
-    <main className="entry-shell">
+    <main className={`entry-shell ${themed ? "rd-entry" : ""}`}>
       <div className="ambient ambient-one" />
       <div className="ambient ambient-two" />
-      <section className="hero" aria-labelledby="page-title">
+      {themed ? <section className="rd-entry-art" aria-labelledby="page-title"><img src="/reindeer-dash/lily-peppermint-bark.png" alt="Lily and Peppermint Bark on the snowy mountain lake trail" /><div><p>Race together at the North Pole</p><h1 id="page-title">Reindeer<br />Dash</h1><p>Choose your elf. Saddle up. Pass the candy cane.</p><span>1–100 riders and watchers · No accounts</span><a className="rd-credits-link" href="/reindeer-dash/credits.txt" target="_blank" rel="noreferrer">Art and asset credits</a></div></section> : <section className="hero" aria-labelledby="page-title">
         <div className="brand-mark" aria-hidden="true"><span>TA</span></div>
         <p className="eyebrow">The breakroom, upgraded</p>
         <h1 id="page-title">TEAM<br /><span>ARCADE</span></h1>
@@ -143,10 +148,10 @@ function EntryScreen({ initialCode, initialError, onRoomSession, onSoloSession }
         <div className="feature-pills" aria-label="Arcade features">
           <span>1–12 players</span><span>No accounts</span><span>Play anywhere</span>
         </div>
-      </section>
+      </section>}
 
       <div className="entry-actions">
-        <section className="solo-panel" aria-labelledby="single-player-title">
+        {!themed && <section className="solo-panel" aria-labelledby="single-player-title">
           <div className="solo-panel-heading">
             <div><p className="eyebrow">Play right now</p><h2 id="single-player-title">Single-player</h2></div>
             <span>No room needed</span>
@@ -166,7 +171,8 @@ function EntryScreen({ initialCode, initialError, onRoomSession, onSoloSession }
             </button>
           ))}
           <p className="solo-message" role="alert" aria-live="polite">{soloError}</p>
-        </section>
+          <a className="rd-home-link" href="/reindeer-dash">Discover Reindeer Dash →</a>
+        </section>}
 
         <section className="entry-panel" aria-label="Enter the arcade">
         <div className="mode-switch" role="group" aria-label="Room action">
@@ -174,8 +180,9 @@ function EntryScreen({ initialCode, initialError, onRoomSession, onSoloSession }
           <button className={mode === "join" ? "active" : ""} type="button" onClick={() => setMode("join")}>Join room</button>
         </div>
         <form onSubmit={(event) => void submit(event)}>
-          <h2>{mode === "create" ? "Open a new cabinet" : "Your team is waiting"}</h2>
-          <p>{mode === "create" ? "You’ll be the host. Invite up to 11 more players." : "Enter the code on your host’s screen."}</p>
+          <h2>{mode === "create" ? themed ? "Start your Christmas relay" : "Open a new cabinet" : "Your team is waiting"}</h2>
+          <p>{mode === "create" ? raceRoom ? "You’re the host. Set up the race, then invite your riders and watchers." : "You’ll be the host. Invite up to 11 more players." : "Enter the code on your host’s screen."}</p>
+          {mode === "create" && <>{!themed && <label><input type="checkbox" checked={raceRoom} onChange={e => setRaceRoom(e.target.checked)} /> Reindeer Dash room</label>}{raceRoom && <ReindeerSettingsForm value={raceSettings} onChange={setRaceSettings} capacity />}</>}
           <label htmlFor="display-name">Display name</label>
           <input
             id="display-name"
@@ -231,7 +238,7 @@ export function Lobby({ session, soloGameId, onLeave }: {
   }
   const self = room?.players.find((player) => player.id === session.playerId);
   const host = room?.players.find((player) => player.isHost);
-  const joinUrl = `${window.location.origin}/?room=${session.roomCode}`;
+  const joinUrl = `${window.location.origin}${room?.dedicatedRaceRoom ? "/reindeer-dash" : "/"}?room=${session.roomCode}`;
 
   const selectGame = (gameId: GameId) => {
     send({ type: "host.selectGame", requestId: crypto.randomUUID(), payload: { gameId } });
@@ -296,7 +303,7 @@ export function Lobby({ session, soloGameId, onLeave }: {
         </div>
       </header>
 
-      {!soloGameId && game?.gameId !== "afterprint" && <section className="room-banner">
+      {!soloGameId && game?.gameId !== "afterprint" && !(game?.gameId === "reindeer-dash" && game.phase !== "selection") && <section className="room-banner">
         <div>
           <p className="eyebrow">Room code</p>
           <h1>{session.roomCode}</h1>
@@ -323,7 +330,7 @@ export function Lobby({ session, soloGameId, onLeave }: {
       )}
 
       <div className={`lobby-layout ${game ? "game-layout" : ""} ${game?.gameId === "system-crawl" ? "system-crawl-layout" : ""} ${game?.gameId === "afterprint" ? "afterprint-layout" : ""} ${game?.gameId === "star-garden" ? "star-garden-layout" : ""} ${game?.gameId === "two-truths" ? "two-truths-layout" : ""}`}>
-        {game && room ? <GameScreen game={game} room={room} selfId={session.playerId} roomCode={session.roomCode} sessionToken={session.sessionToken} status={status} commandPending={commandPending} send={send} recordActivity={recordActivity} onBackToArcade={soloGameId ? leave : undefined} /> : soloGameId ? <SoloLaunchScreen gameId={soloGameId} status={status} message={message} onCancel={leave} /> : <section className="arcade-section" aria-labelledby="choose-game-title">
+        {game && room ? <GameScreen game={game} room={room} selfId={session.playerId} roomCode={session.roomCode} sessionToken={session.sessionToken} status={status} commandPending={commandPending} send={send} recordActivity={recordActivity} onBackToArcade={soloGameId ? leave : undefined} onLeaveRoom={leave} /> : soloGameId ? <SoloLaunchScreen gameId={soloGameId} status={status} message={message} onCancel={leave} /> : <section className="arcade-section" aria-labelledby="choose-game-title">
           <div className="section-heading">
             <div><p className="eyebrow">Pick the next adventure</p><h2 id="choose-game-title">Choose a game</h2></div>
             {!self?.isHost && <span className="host-note">{host?.connected === false ? "Host disconnected — holding their seat" : `${host?.displayName ?? "The host"} is choosing`}</span>}
@@ -337,7 +344,7 @@ export function Lobby({ session, soloGameId, onLeave }: {
                   className={`game-card game-${index + 1} ${selected ? "selected" : ""}`}
                   key={game.id}
                   aria-pressed={selected}
-                  disabled={!self?.isHost || status !== "connected" || commandPending}
+                  disabled={!self?.isHost || status !== "connected" || commandPending || (!!room?.dedicatedRaceRoom && game.id !== "reindeer-dash")}
                   onClick={() => selectGame(game.id)}
                 >
                   <span className="game-icon" aria-hidden="true">{game.icon === "truths" ? "2+1" : game.icon === "speech" ? "?!" : game.icon === "terminal" ? ">_" : game.icon === "categories" ? "≠" : game.icon === "afterprint" ? "▦" : game.icon === "shirt" ? "T" : "⌁"}</span>
@@ -364,7 +371,7 @@ export function Lobby({ session, soloGameId, onLeave }: {
         {!soloGameId && game?.gameId !== "afterprint" && game?.gameId !== "star-garden" && <aside className="players-panel" aria-labelledby="players-title">
           <div className="players-heading">
             <div><p className="eyebrow">The crew</p><h2 id="players-title">Players</h2></div>
-            <span className="player-count">{room?.players.length ?? 0}/12</span>
+            <span className="player-count">{room?.players.length ?? 0}/{room?.maxPlayers ?? 12}</span>
           </div>
           {!room ? <p className="loading-copy">Loading players…</p> : (
             <ol className="player-list">
@@ -490,6 +497,8 @@ function readInitialRoute(): InitialRoute {
   const params = new URLSearchParams(window.location.search);
   const inviteCode = roomCodeSchema.safeParse(params.get("room") ?? "").data ?? "";
   if (inviteCode) return { inviteCode, session: readStoredSession(inviteCode), soloGameId: null };
+
+  if (window.location.pathname === "/reindeer-dash") return { inviteCode: "", session: null, soloGameId: null };
 
   const requestedGameId = params.get("play");
   const soloGame = SINGLE_PLAYER_GAME_CATALOG.find((game) => game.id === requestedGameId);

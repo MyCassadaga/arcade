@@ -23,7 +23,11 @@ import {
 } from "@team-arcade/shared";
 import type { z } from "zod";
 
+import { createReindeerState, handleReindeerCommand, getReindeerPublicView, type ReindeerState } from "@team-arcade/games";
+import { reindeerCommandSchema } from "@team-arcade/shared";
+
 interface PartyStates {
+  "reindeer-dash": ReindeerState;
   "two-truths": TwoTruthsState;
   "ghost-circuit": GhostCircuitState;
   "star-garden": StarGardenState;
@@ -71,6 +75,12 @@ function adapter<S, C>(definition: {
 }
 
 export const GAME_REGISTRY = {
+  "reindeer-dash": adapter({
+    create: context => createReindeerState(context, crypto.randomUUID()), schema: reindeerCommandSchema,
+    command: handleReindeerCommand, advance: () => { throw new GameRuleError("INVALID_PHASE", "Use the race controls."); },
+    store: state => ({ gameId: "reindeer-dash", state }),
+    project: (state, viewer) => ({ gameId: "reindeer-dash", phase: state.phase, public: getReindeerPublicView(state), private: { playerId: viewer.playerId } })
+  }),
   "two-truths": adapter({
     create: context => createTwoTruthsState(context, crypto.randomUUID()), schema: twoTruthsCommandSchema,
     command: (state, command, actor, _now, random, isHost, players) => handleTwoTruthsCommand(state, command, actor, isHost, players, random),
@@ -135,6 +145,7 @@ export function isRegisteredGame(id: string): id is PartyGameId {
 
 export function bindGame(game: StoredPartyGame): BoundAdapter {
   switch (game.gameId) {
+    case "reindeer-dash": return GAME_REGISTRY[game.gameId].bind(game.state);
     case "two-truths": return GAME_REGISTRY[game.gameId].bind(game.state);
     case "ghost-circuit": return GAME_REGISTRY[game.gameId].bind(game.state);
     case "star-garden": return GAME_REGISTRY[game.gameId].bind(game.state);

@@ -1,0 +1,23 @@
+Reindeer Dash — art credits
+
+The four reindeer adapt “Deer” by aeonfitzgerald, licensed under Creative Commons Attribution 4.0 International.
+https://sketchfab.com/3d-models/deer-01f33919650c421e91666908db8c421e
+https://sketchfab.com/aeonfitzgerald
+https://creativecommons.org/licenses/by/4.0/
+The adapted models have reshaped winter coats, original fur maps, new markings and colours, an animation rig, original motion, fitted saddles, tack, and character-specific antler ornaments.
+
+Elf body, facial morphs, skins, hair, eyes, lashes, brows, teeth, and rig derive from MakeHuman Community's MPFB and system assets (CC0 1.0 Universal).
+https://static.makehumancommunity.org/about/license.html
+https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html
+Costumes adapt Rehman Polanski's Viking tunic, pants, and boots (CC0), with embroidered riding mantles, team colours, new textures and motion. Lily has an original layered animated hair groom, braided crown and velvet ribbon.
+https://static.makehumancommunity.org/assets/assetpacks/suits02.html
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Scanned snow material: Snow 02, Poly Haven (CC0).
+https://polyhaven.com/a/snow_02
+
+Forest trees adapt “Snowy Norway Spruce” v1 by tevy (CC0 1.0 Universal). Local adaptations include reshaped snow shelves, foliage frosting, shaded snow accumulation, and two mesh detail levels with embedded textures.
+https://tevy.dev/models/snowy-spruce
+https://creativecommons.org/publicdomain/zero/1.0/
+
+The approved Lily and Peppermint Bark concept, alpine horizon, snowflake medal, and fur detail were created for Reindeer Dash using OpenAI image generation. The groomed track combines modified scanned snow with original grooming ridges and hoof relief. The modeled shoreline boulders, embroidered saddle blankets, antler tines and folded ribbon parcels were created for the game.

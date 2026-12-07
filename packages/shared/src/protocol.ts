@@ -2,6 +2,7 @@ import { ghostCircuitExecuteSchema, ghostCircuitSelectSchema, type GhostCircuitP
 import { starGardenCommandSchema } from "./star-garden";
 import type { StarGardenPhase, StarGardenPublicView, StarGardenPrivateView } from "./star-garden";
 import { z } from "zod";
+import { reindeerSettingsSchema, reindeerCommandSchema, type ReindeerPublicView, type ReindeerSettings, type ReindeerTeam } from "./reindeer-dash";
 import { twoTruthsCommandSchema, type TwoTruthsPublicView, type TwoTruthsPrivateView } from "./two-truths";
 import { GAME_IDS } from "./catalog";
 
@@ -20,7 +21,7 @@ export const roomCodeSchema = z
   .toUpperCase()
   .regex(ROOM_CODE_PATTERN, "Enter a valid room code.");
 
-export const createRoomRequestSchema = z.object({ displayName: displayNameSchema }).strict();
+export const createRoomRequestSchema = z.object({ displayName: displayNameSchema, reindeerSettings: reindeerSettingsSchema.optional() }).strict();
 export const joinRoomRequestSchema = z.object({ displayName: displayNameSchema }).strict();
 export const roomSessionRequestSchema = z.object({ sessionToken: z.string().min(32).max(200) }).strict();
 
@@ -223,6 +224,7 @@ export const shirtFightCommandSchema = z.discriminatedUnion("type", [
 export type ShirtFightCommand = z.infer<typeof shirtFightCommandSchema>;
 
 export const gameCommandSchema = z.union([
+  reindeerCommandSchema,
   twoTruthsCommandSchema,
   ghostCircuitExecuteSchema,
   ghostCircuitSelectSchema,
@@ -285,6 +287,9 @@ export interface PlayerView {
 }
 
 export interface RoomView {
+  dedicatedRaceRoom?: boolean;
+  maxPlayers?: number;
+  reindeerSettings?: ReindeerSettings;
   roomCode: string;
   players: PlayerView[];
   selectedGameId: string | null;
@@ -292,7 +297,7 @@ export interface RoomView {
 }
 
 export interface GameViewerState {
-  gameId: "two-truths" | "ghost-circuit" | "star-garden" | "who-said-that" | "impostor" | "categories" | "afterprint" | "shirt-fight" | "system-crawl";
+  gameId: "reindeer-dash" | "two-truths" | "ghost-circuit" | "star-garden" | "who-said-that" | "impostor" | "categories" | "afterprint" | "shirt-fight" | "system-crawl";
   phase: string;
   public: unknown;
   private?: unknown;
@@ -457,6 +462,7 @@ export interface ShirtFightPrivateView {
 }
 
 export type TypedGameViewerState =
+  | { gameId: "reindeer-dash"; phase: ReindeerPublicView["phase"]; public: ReindeerPublicView; private: { playerId: string } }
   | { gameId: "two-truths"; phase: "setup" | "guessing" | "reveal" | "gameResults"; public: TwoTruthsPublicView; private: TwoTruthsPrivateView }
   | { gameId: "ghost-circuit"; phase: "playing"; public: GhostCircuitPublicView; private: { canExecute: boolean } }
   | { gameId: "star-garden"; phase: StarGardenPhase; public: StarGardenPublicView; private: StarGardenPrivateView }
@@ -505,6 +511,7 @@ export type ErrorCode =
   | "SERVER_ERROR";
 
 export type ServerMessage =
+  | { type: "reindeer.frame"; payload: Pick<ReindeerPublicView, "gameInstanceId" | "phase" | "serverTime" | "winner"> & { teams: Array<Omit<ReindeerTeam, "members" | "name">> } }
   | { type: "room.snapshot"; payload: RoomView }
   | { type: "room.presence"; payload: RoomView }
   | { type: "game.state"; payload: GameViewerState }
