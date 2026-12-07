@@ -220,3 +220,55 @@ describe("idle connection traffic and timeout", () => {
     expect(result.current.room).toMatchObject({ roomPhase: "playing", selectedGameId: "impostor" });
   });
 });
+
+describe("Dino passive simulation activity boundary", () => {
+  it("keeps zero-input simulation from extending idle lifetime while genuine movement resets it", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("WebSocket", MockWebSocket);
+    const { result } = renderHook(() =>
+      useRoomSocket("ABCDE", "x".repeat(32), true),
+    );
+    const socket = MockWebSocket.instances[0]!;
+    socket.readyState = MockWebSocket.OPEN;
+    act(() => { socket.dispatchEvent(new Event("open")); });
+    const input = (x: number, requestId: string) => ({
+      type: "game.command" as const,
+      requestId,
+      payload: {
+        command: {
+          type: "dino.input" as const,
+          gameInstanceId: "11111111-1111-4111-8111-111111111111",
+          sequence: 1,
+          x,
+          z: 0,
+          rise: 0,
+          yaw: 0,
+          run: false,
+          jump: false,
+          duration: 200,
+        },
+      },
+    });
+    await act(() => vi.advanceTimersByTimeAsync(PLAYER_INACTIVITY_MS - 1000));
+    act(() => {
+      result.current.send(input(0, "passive"));
+    });
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(result.current.status).toBe("inactive");
+    act(() => result.current.reconnect());
+    const replacement = MockWebSocket.instances[1]!;
+    replacement.readyState = MockWebSocket.OPEN;
+    act(() => { replacement.dispatchEvent(new Event("open")); });
+    await act(() => vi.advanceTimersByTimeAsync(PLAYER_INACTIVITY_MS - 1000));
+    act(() => {
+      result.current.send(input(1, "moving"));
+    });
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(replacement.close).not.toHaveBeenCalled();
+    await act(() => vi.advanceTimersByTimeAsync(PLAYER_INACTIVITY_MS - 1000));
+    expect(replacement.close).toHaveBeenCalledWith(
+      PLAYER_INACTIVITY_CLOSE_CODE,
+      PLAYER_INACTIVITY_CLOSE_REASON,
+    );
+  });
+});
