@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ClientMessage, ServerMessage } from "@team-arcade/shared";
 import {
   PLAYER_INACTIVITY_CLOSE_CODE,
   PLAYER_INACTIVITY_CLOSE_REASON,
@@ -119,6 +120,53 @@ describe("socket reconnect ownership", () => {
     expect(MockWebSocket.instances).toHaveLength(2);
     expect(result.current.status).toBe("reconnecting");
     expect(current.url).toContain("/api/rooms/ABCDE/socket");
+  });
+
+  it("clears an in-flight holiday pick when retry replaces the socket before its close event", () => {
+    vi.stubGlobal("WebSocket", MockWebSocket);
+    const { result } = renderHook(() => useRoomSocket("ABCDE", "x".repeat(32), true, true));
+    const stale = MockWebSocket.instances[0]!;
+    stale.readyState = MockWebSocket.OPEN;
+    const instance = "96d492de-288b-431c-876f-16f064bdfe9e";
+    const pick = (island: 1 | 2, sequence: number) => ({
+      type: "holiday.command", requestId: crypto.randomUUID(),
+      payload: { action: "pick", island, sequence, segment: 1, instance }
+    } satisfies ClientMessage);
+    const receive = (socket: MockWebSocket, message: ServerMessage) => {
+      act(() => { socket.dispatchEvent(new MessageEvent("message", { data: JSON.stringify(message) })); });
+    };
+
+    act(() => { result.current.send(pick(1, 1)); });
+    expect(result.current.commandPending).toBe(true);
+    act(() => { window.dispatchEvent(new Event("offline")); });
+    expect(result.current.status).toBe("offline");
+    stale.readyState = MockWebSocket.CLOSING;
+    act(() => result.current.reconnect());
+    expect(result.current.commandPending).toBe(false);
+    const replacement = MockWebSocket.instances[1]!;
+    replacement.readyState = MockWebSocket.OPEN;
+    act(() => { stale.dispatchEvent(new CloseEvent("close", { code: 1006 })); });
+    receive(replacement, {
+      type: "holiday.state",
+      payload: {
+        public: {
+          roomCode: "ABCDE", instance, segment: 1, phase: "pick", practice: false, round: 1, islands: [1, 2],
+          serverTime: 2000, deadline: 14_000, remaining: 3, pauseQueued: false, stageConnected: true,
+          hold: null, outcome: null, finalists: [], swimmer: null, winner: null
+        },
+        private: { role: "player", status: "active", pick: 1, sequence: 1, automatic: null, result: null }
+      }
+    });
+    expect(result.current.holidayState?.private).toMatchObject({ pick: 1, sequence: 1 });
+    const change = pick(2, 2);
+    act(() => { expect(result.current.send(change)).toBe(true); });
+    expect(result.current.commandPending).toBe(true);
+    receive(replacement, {
+      type: "holiday.pickSaved", requestId: change.requestId,
+      payload: { instance, segment: 1, pick: 2, sequence: 2 }
+    });
+    expect(result.current.commandPending).toBe(false);
+    expect(result.current.holidayState?.private).toMatchObject({ pick: 2, sequence: 2 });
   });
 });
 

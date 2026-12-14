@@ -1,3 +1,4 @@
+import { holidayCommandSchema, type PenguinPrivateView, type PenguinPublicView, type PenguinRosterBatch } from "./penguin-panic";
 import { ghostCircuitExecuteSchema, ghostCircuitSelectSchema, type GhostCircuitPublicView } from "./ghost-circuit";
 import { starGardenCommandSchema } from "./star-garden";
 import type { StarGardenPhase, StarGardenPublicView, StarGardenPrivateView } from "./star-garden";
@@ -240,6 +241,11 @@ export type SystemCrawlCommand = z.infer<typeof systemCrawlCommandSchema>;
 export type GameCommand = z.infer<typeof gameCommandSchema>;
 
 export const clientMessageSchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("holiday.command"),
+    requestId: z.uuid(),
+    payload: holidayCommandSchema
+  }).strict(),
   z.object({
     type: z.literal("room.reconnect"),
     requestId: requestIdSchema,
@@ -505,6 +511,9 @@ export type ErrorCode =
   | "SERVER_ERROR";
 
 export type ServerMessage =
+  | { type: "holiday.roster"; payload: PenguinRosterBatch }
+  | { type: "holiday.state"; payload: { public: PenguinPublicView; private: PenguinPrivateView } }
+  | { type: "holiday.pickSaved"; requestId: string; payload: { instance: string; segment: number; pick: PenguinPrivateView["pick"]; sequence: number } }
   | { type: "room.snapshot"; payload: RoomView }
   | { type: "room.presence"; payload: RoomView }
   | { type: "game.state"; payload: GameViewerState }

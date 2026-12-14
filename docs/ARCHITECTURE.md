@@ -184,3 +184,18 @@ Only the latest replay and aggregate counts persist per played contract, bounded
 ### Two Truths and a Lie
 
 The additive `two-truths` registry adapter starts in empty setup. A bounded same-origin bearer-authenticated POST imports an assistant-prepared private JSON deck into existing game JSON, returning receipt-only status. It uses a 64-entry `two-truths-receipts` key in the existing table, storing import digests rather than duplicate plaintext. Body/auth/hash awaits precede a fresh host/expiry/instance check and atomic commit. No migration or new provider is needed. New seats may join while this game remains in setup, with admission rechecked transactionally; Begin closes admission, freezes all 1–12 connected authenticated seat IDs, and builds rounds only for matching respondents from the 1–7 record deck (at least one match required). Nonrespondents start at −1 in game and room scores, committed atomically with Begin and its receipt; respondents start at 0. The frozen roster can guess except on its own subject round; server-owned shuffled rounds, nonce-gated commands and scoring persist before broadcast. Hosts get no privileged answer projection. The React importer forwards opaque file bytes without parsing, previewing or storing them. See [private import handoff](spec/two-truths/PRIVATE_IMPORT.md).
+
+## Penguin Panic holiday rooms
+
+The holiday entry uses the existing Worker and Room Durable Object. Holiday room
+metadata reserves the original stage identity, and the existing SQLite state table
+stores a versioned round record. Rooms without holiday metadata follow the ordinary
+12-seat path with host failover. An event has up to 100 participants in addition to
+its reserved stage. The stage never plays and its role does not transfer.
+
+The room alarm maintains the round deadline, batches presence changes and expires
+the room after 12 hours without activity. Event sessions stay connected during
+hands-off viewing. If the stage loses its last socket during a round, the room
+queues a pause for the next safe boundary. A terminal outcome still completes.
+Connected seats and accepted choices are checked on the server. Reconnect restores
+the same seat and committed result from SQLite.

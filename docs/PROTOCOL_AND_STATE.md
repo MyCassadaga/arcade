@@ -159,3 +159,19 @@ Older Borrowed Identity rooms store the original progress as flat fields with no
 `POST /api/rooms/:code/two-truths/deck` accepts JSON `{gameInstanceId, phaseNonce, requestId, deck}` under a 32,768-byte streamed limit and bearer session. The versioned deck has 1–7 generic unique respondent names and each has two truths, one lie, server-only lieSource. Statement limit is 180 UTF-16 units and 720 JSON-encoded UTF-8 bytes. One validated import seals setup and increments nonce. Responses contain only accepted/status or generic errors. Concurrent replacement and stale/wrong-instance imports reject. Import receipts contain a SHA-256 digest, not deck text.
 
 Setup public state contains readiness/names but no statements. Guessing exposes only current subject/triple, counts and scores. Private state contains only the viewer's eligibility, locked status and selection. Reveal adds the current lie option/points; final results contain standings, not the full deck. No provenance, future rounds or another player's unrevealed guess is projected. All host and ordinary viewers use the same whitelist. Worst-case UTF-8 state envelopes are tested below 4,096 bytes.
+
+## Penguin Panic holiday event
+
+`POST /api/holiday/rooms` creates a reserved, nonplaying stage and a holiday room.
+`POST /api/holiday/rooms/:code/join` admits up to 100 player seats. Ordinary joins
+and game commands cannot cross this mode boundary. The shared room WebSocket
+authenticates with `room.reconnect`. A stage reservation and player seats have
+separate saved browser sessions. Display names never authenticate a resume.
+
+After authentication the server sends `holiday.roster` batches of up to 20
+members and separate viewer-specific `holiday.state` snapshots. The stage is
+absent from the roster. Holiday commands name their current game instance and
+segment. A pick also supplies a per-seat sequence. Accepted picks change only
+persisted state and the sender's private `holiday.pickSaved` receipt. Public
+snapshots expose phase and deadline while picking and disclose the counts at
+lock. The server persists the result before broadcasting it.

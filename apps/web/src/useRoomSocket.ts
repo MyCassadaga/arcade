@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ClientMessage, RoomView, ServerMessage, TypedGameViewerState } from "@team-arcade/shared";
+import type { ClientMessage, PenguinPrivateView, PenguinPublicView, PenguinRosterMember, RoomView, ServerMessage, TypedGameViewerState } from "@team-arcade/shared";
 import { ApiError, isTerminalRoomSessionError, validateRoomSession } from "./api";
 
 export type ConnectionStatus = "connecting" | "connected" | "reconnecting" | "offline" | "inactive" | "error";
@@ -10,6 +10,8 @@ export const PLAYER_INACTIVITY_CLOSE_REASON = "Player inactive";
 
 interface RoomSocketState {
   room: RoomView | null;
+  holidayState: { public: PenguinPublicView; private: PenguinPrivateView } | null;
+  holidayRoster: PenguinRosterMember[];
   game: TypedGameViewerState | null;
   status: ConnectionStatus;
   message: string | null;
@@ -23,8 +25,11 @@ interface RoomSocketState {
 export function useRoomSocket(
   roomCode: string,
   sessionToken: string,
-  revalidateOpaqueFailures = false
+  revalidateOpaqueFailures = false,
+  holiday = false
 ): RoomSocketState {
+  const [holidayState, setHolidayState] = useState<RoomSocketState["holidayState"]>(null);
+  const [holidayRoster, setHolidayRoster] = useState<PenguinRosterMember[]>([]);
   const [room, setRoom] = useState<RoomView | null>(null);
   const [game, setGame] = useState<TypedGameViewerState | null>(null);
   const [status, setStatus] = useState<ConnectionStatus>("connecting");
@@ -44,11 +49,17 @@ export function useRoomSocket(
     setCommandPending(pendingRequestIdsRef.current.size > 0);
   }, []);
 
+  const clearPendingRequests = useCallback(() => {
+    pendingRequestIdsRef.current.clear();
+    setCommandPending(false);
+  }, []);
+
   useEffect(() => {
     let disposed = false;
     let reconnectTimer: number | undefined;
     let attempt = 0;
     let fatal = false;
+    let roster: PenguinRosterMember[] = [];
 
     inactiveRef.current = false;
 
@@ -63,8 +74,7 @@ export function useRoomSocket(
       socketRef.current = null;
       window.clearTimeout(reconnectTimer);
       clearInactivityTimer();
-      pendingRequestIdsRef.current.clear();
-      setCommandPending(false);
+      clearPendingRequests();
       setStatus("inactive");
       setMessage("Disconnected after 15 minutes without player activity. Your seat is still saved.");
       socket.close(PLAYER_INACTIVITY_CLOSE_CODE, PLAYER_INACTIVITY_CLOSE_REASON);
@@ -72,6 +82,7 @@ export function useRoomSocket(
 
     const resetInactivityDeadline = (socket: WebSocket) => {
       clearInactivityTimer();
+      if (holiday) return;
       inactivityTimerRef.current = window.setTimeout(() => becomeInactive(socket), PLAYER_INACTIVITY_MS);
     };
     resetInactivityDeadlineRef.current = () => {
@@ -87,6 +98,7 @@ export function useRoomSocket(
       }
       const current = socketRef.current;
       if (current && (current.readyState === WebSocket.OPEN || current.readyState === WebSocket.CONNECTING)) return;
+      if (current) clearPendingRequests();
       window.clearTimeout(reconnectTimer);
       setStatus(attempt === 0 ? "connecting" : "reconnecting");
       const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
@@ -112,7 +124,23 @@ export function useRoomSocket(
           setMessage("The arcade sent an unreadable update. Reconnecting may help.");
           return;
         }
-        if (serverMessage.type === "room.snapshot" || serverMessage.type === "room.presence") {
+        if (serverMessage.type === "holiday.roster" && holiday) {
+          const { batch, batches, members } = serverMessage.payload;
+          if (batch === 0) roster = [];
+          roster.push(...members);
+          if (batch + 1 === batches) setHolidayRoster(roster);
+        } else if (serverMessage.type === "holiday.state" && holiday) {
+          setHolidayState(serverMessage.payload);
+          setStatus("connected");
+          setFatalSession(false);
+          attempt = 0;
+        } else if (serverMessage.type === "holiday.pickSaved" && holiday) {
+          const { instance, segment, pick, sequence } = serverMessage.payload;
+          setHolidayState((state) => state?.public.instance === instance && state.public.segment === segment && sequence >= state.private.sequence
+            ? { ...state, private: { ...state.private, pick, sequence } }
+            : state);
+          finishRequest(serverMessage.requestId);
+        } else if (serverMessage.type === "room.snapshot" || serverMessage.type === "room.presence") {
           setRoom(serverMessage.payload);
           if (serverMessage.payload.roomPhase === "lobby") setGame(null);
           setStatus("connected");
@@ -137,8 +165,7 @@ export function useRoomSocket(
       const handleClose = async (event: CloseEvent) => {
         if (disposed || fatal || socketRef.current !== socket) return;
         socketRef.current = null;
-        pendingRequestIdsRef.current.clear();
-        setCommandPending(false);
+        clearPendingRequests();
         clearInactivityTimer();
         if (isInactivityClose(event.code, event.reason)) {
           inactiveRef.current = true;
@@ -209,7 +236,7 @@ export function useRoomSocket(
       socketRef.current = null;
       socket?.close();
     };
-  }, [connectionGeneration, finishRequest, revalidateOpaqueFailures, roomCode, sessionToken]);
+  }, [clearPendingRequests, connectionGeneration, finishRequest, holiday, revalidateOpaqueFailures, roomCode, sessionToken]);
 
   const send = useCallback((clientMessage: ClientMessage): boolean => {
     if (socketRef.current?.readyState !== WebSocket.OPEN) {
@@ -229,15 +256,16 @@ export function useRoomSocket(
   }, []);
 
   const reconnect = useCallback(() => {
-    if (!inactiveRef.current) return;
+    if (!holiday && !inactiveRef.current) return;
     inactiveRef.current = false;
+    clearPendingRequests();
     setMessage(null);
     setFatalSession(false);
     setStatus("connecting");
     setConnectionGeneration((generation) => generation + 1);
-  }, []);
+  }, [clearPendingRequests, holiday]);
 
-  return { room, game, status, message, fatalSession, commandPending, send, recordActivity, reconnect };
+  return { room, game, holidayState, holidayRoster, status, message, fatalSession, commandPending, send, recordActivity, reconnect };
 }
 
 export function isTerminalSessionClose(code: number, reason: string): boolean {

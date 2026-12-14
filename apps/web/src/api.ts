@@ -26,6 +26,14 @@ export async function joinRoom(roomCode: string, displayName: string): Promise<R
   return requestSession(`/api/rooms/${encodeURIComponent(roomCode)}/join`, displayName);
 }
 
+export async function createHolidayRoom(): Promise<RoomSessionResponse> {
+  return requestSession("/api/holiday/rooms", "");
+}
+
+export async function joinHolidayRoom(roomCode: string, displayName: string): Promise<RoomSessionResponse> {
+  return requestSession(`/api/holiday/rooms/${encodeURIComponent(roomCode)}/join`, displayName);
+}
+
 export async function validateRoomSession(roomCode: string, sessionToken: string): Promise<void> {
   let response: Response;
   try {
