@@ -14,6 +14,7 @@ export interface RoomMetadata {
   createdAt: number;
   lastActivityAt: number;
   expiredAt?: number;
+  holiday?: { stageId: string; presenceAt?: number };
 }
 
 export function normalizeDisplayName(displayName: string): string {

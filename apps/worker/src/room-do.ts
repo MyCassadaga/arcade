@@ -2,6 +2,15 @@ import { DurableObject } from "cloudflare:workers";
 import { GameRuleError } from "@team-arcade/game-core";
 import {
   SystemCrawlRuleError,
+  advancePenguinDue,
+  createPenguinGame,
+  penguinCanJoin,
+  penguinHostAction,
+  penguinPick,
+  penguinStageLost,
+  projectPenguinPrivate,
+  projectPenguinPublic,
+  type PenguinState,
   advanceShirtFightDue,
   advanceStarGardenDue,
   canViewerAccessShirtFightDrawing,
@@ -19,12 +28,15 @@ import { twoTruthsImportSchema } from "@team-arcade/shared";
 import { loadTwoTruthsDeck } from "@team-arcade/games";
 import { readThenRevalidate } from "./post-io-authorization";
 import {
+  HOLIDAY_MAX_PLAYERS,
+  HOLIDAY_ROSTER_BATCH,
   MAX_PLAYERS,
   clientMessageSchema,
   systemCrawlCommandSchema,
   type ClientMessage,
   type ErrorCode,
   type GameCommand,
+  type PenguinPublicView,
   type RoomSessionResponse,
   type ServerMessage,
   type SystemCrawlCommand,
@@ -53,6 +65,7 @@ const PLAYER_INACTIVITY_CLOSE_REASON = "Player inactive";
 const ROOM_EXPIRY_MS = 12 * 60 * 60 * 1_000;
 const RECENT_REQUEST_LIMIT = 50;
 const MAX_WEBSOCKET_MESSAGE_BYTES = 4_096;
+const HOLIDAY_PRESENCE_DELAY_MS = 150;
 const MAX_DRAWING_BYTES = 160_000;
 const DRAWING_RETENTION_MS = 24 * 60 * 60 * 1_000;
 const CLEANUP_RETRY_BASE_MS = 60_000;
@@ -150,6 +163,9 @@ export class RoomDurableObject extends DurableObject<Env> {
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
 
+    if (this.readMetadata()?.holiday && (url.pathname.startsWith("/internal/two-truths/") || url.pathname.startsWith("/internal/shirt-fight/"))) {
+      return jsonError("GAME_NOT_AVAILABLE", "Only Penguin Panic is available in this room.", 404);
+    }
     if (request.method === "POST" && url.pathname === "/internal/two-truths/deck") return this.receiveTwoTruthsDeck(request);
     if (request.method === "POST" && url.pathname === "/internal/create") {
       return this.create(request);
@@ -178,7 +194,7 @@ export class RoomDurableObject extends DurableObject<Env> {
       return jsonError("SERVER_ERROR", "Room code collision.", 409);
     }
 
-    const { roomCode, displayName } = await request.json<{ roomCode: string; displayName: string }>();
+    const { roomCode, displayName, holiday } = await request.json<{ roomCode: string; displayName: string; holiday?: boolean }>();
     const now = Date.now();
     const metadata: RoomMetadata = {
       roomCode,
@@ -194,8 +210,9 @@ export class RoomDurableObject extends DurableObject<Env> {
         collision = true;
         return;
       }
-      this.writeMetadata(metadata);
-      this.insertPlayer(newPlayer);
+      this.writeMetadata(holiday ? { ...metadata, holiday: { stageId: newPlayer.id } } : metadata);
+      this.insertPlayer(newPlayer, holiday ? "" : undefined);
+      if (holiday) this.writePenguin(createPenguinGame(crypto.randomUUID()));
     });
     if (collision) return jsonError("SERVER_ERROR", "Room code collision.", 409);
     await this.scheduleAlarm();
@@ -213,47 +230,48 @@ export class RoomDurableObject extends DurableObject<Env> {
     const metadata = await this.activeMetadata();
     if (metadata instanceof Response) return metadata;
 
-    const { displayName } = await request.json<{ displayName: string }>();
-    const players = this.readPlayers();
-    if (!this.acceptsNewJoins(metadata)) {
-      return jsonError("INVALID_PHASE", "This game is already in progress. Join when the room returns to the arcade.", 409);
-    }
-    if (players.length >= MAX_PLAYERS) {
-      return jsonError("ROOM_FULL", "This room already has 12 players.", 409);
-    }
-    if (hasDuplicateName(players, displayName)) {
-      return jsonError("NAME_TAKEN", "That display name is already in this room.", 409);
-    }
+    const { displayName, holiday } = await request.json<{ displayName: string; holiday?: boolean }>();
+    const earlyError = this.checkAdmission(metadata, displayName, holiday);
+    if (earlyError) return earlyError;
 
-    const now = Date.now();
-    const newPlayer = await this.preparePlayer(displayName, false, now);
+    const newPlayer = await this.preparePlayer(displayName, false, Date.now());
     let joinError: Response | null = null;
     this.ctx.storage.transactionSync(() => {
       const currentMetadata = this.readMetadata();
-      const currentPlayers = this.readPlayers();
-      if (!currentMetadata) {
-        joinError = jsonError("ROOM_NOT_FOUND", "Room no longer exists.", 404);
-        return;
-      }
-      if (!this.acceptsNewJoins(currentMetadata)) {
-        joinError = jsonError("INVALID_PHASE", "This game is already in progress. Join when the room returns to the arcade.", 409);
-        return;
-      }
-      if (currentPlayers.length >= MAX_PLAYERS) {
-        joinError = jsonError("ROOM_FULL", "This room already has 12 players.", 409);
-        return;
-      }
-      if (hasDuplicateName(currentPlayers, displayName)) {
-        joinError = jsonError("NAME_TAKEN", "That display name is already in this room.", 409);
-        return;
-      }
+      joinError = this.checkAdmission(currentMetadata, displayName, holiday);
+      if (joinError || !currentMetadata) return;
+      const now = Date.now();
       this.insertPlayer(newPlayer);
-      this.writeMetadata({ ...currentMetadata, lastActivityAt: now });
+      this.writeMetadata(this.withHolidayPresence({ ...currentMetadata, lastActivityAt: now }, now));
     });
     if (joinError) return joinError;
     await this.scheduleAlarm();
     console.log(JSON.stringify({ event: "player.joined", roomCode: metadata.roomCode, playerId: newPlayer.session.playerId }));
     return Response.json({ ...newPlayer.session, roomCode: metadata.roomCode } satisfies RoomSessionResponse, { status: 201 });
+  }
+
+  private checkAdmission(metadata: RoomMetadata | null, name: string, holiday?: boolean): Response | null {
+    if (!metadata || Boolean(metadata.holiday) !== Boolean(holiday)) {
+      return jsonError("ROOM_NOT_FOUND", holiday ? "That Penguin Panic room does not exist." : "Room no longer exists.", 404);
+    }
+    if (metadata.expiredAt !== undefined || Date.now() - metadata.lastActivityAt >= ROOM_EXPIRY_MS) {
+      return jsonError("ROOM_EXPIRED", "Room no longer exists.", 410);
+    }
+    if (metadata.holiday) {
+      if (!penguinCanJoin(this.readPenguin())) return jsonError("INVALID_PHASE", "Game in progress. Join the next game.", 409);
+    } else if (!this.acceptsNewJoins(metadata)) {
+      return jsonError("INVALID_PHASE", "This game is already in progress. Join when the room returns to the arcade.", 409);
+    }
+    const players = this.readPlayers().filter((player) => player.id !== metadata.holiday?.stageId);
+    const limit = metadata.holiday ? HOLIDAY_MAX_PLAYERS : MAX_PLAYERS;
+    if (players.length >= limit) return jsonError("ROOM_FULL", `This room already has ${limit} players.`, 409);
+    if (hasDuplicateName(players, name)) return jsonError("NAME_TAKEN", "That display name is already in this room.", 409);
+    return null;
+  }
+
+  private withHolidayPresence(metadata: RoomMetadata, now: number): RoomMetadata {
+    if (!metadata.holiday || metadata.holiday.presenceAt !== undefined) return metadata;
+    return { ...metadata, holiday: { ...metadata.holiday, presenceAt: now + HOLIDAY_PRESENCE_DELAY_MS } };
   }
 
   private async validateSession(request: Request): Promise<Response> {
@@ -483,6 +501,10 @@ export class RoomDurableObject extends DurableObject<Env> {
     } catch (error) {
       if (error instanceof GameRuleError || error instanceof SystemCrawlRuleError) {
         this.sendError(socket, error.code, error.message, parsed.data.requestId);
+        const holiday = this.readMetadata()?.holiday;
+        if (holiday && parsed.data.type === "holiday.command" && parsed.data.payload.action === "pick") {
+          this.sendPenguin(socket, attachment.playerId);
+        }
         if (parsed.data.type === "game.command" && (parsed.data.payload.command.type.startsWith("starGarden.") || parsed.data.payload.command.type.startsWith("ghostCircuit."))) this.sendGameState(socket, attachment.playerId);
         return;
       }
@@ -511,13 +533,23 @@ export class RoomDurableObject extends DurableObject<Env> {
     const metadata = this.readMetadata();
     const player = this.readPlayers().find((candidate) => candidate.id === attachment.playerId);
     if (!player?.connected) return;
+    const stageLost = metadata?.expiredAt === undefined && metadata?.holiday?.stageId === attachment.playerId;
     this.ctx.storage.transactionSync(() => {
       this.sql.exec(
         "UPDATE players SET connected = 0, disconnected_at = ? WHERE id = ?",
         now,
         attachment.playerId
       );
+      if (metadata?.holiday && metadata.expiredAt === undefined) {
+        this.writeMetadata(this.withHolidayPresence(metadata, now));
+        if (stageLost) this.writePenguin(penguinStageLost(this.readPenguin()));
+      }
     });
+    if (metadata?.holiday) {
+      if (stageLost && !this.reconcilePenguinDue(now)) this.broadcastPenguin();
+      await this.scheduleAlarm();
+      return;
+    }
     await this.scheduleAlarm();
     this.broadcast({ type: "room.presence", payload: this.roomView() });
     console.log(JSON.stringify({ event: "player.disconnected", roomCode: metadata?.roomCode, playerId: attachment.playerId }));
@@ -531,7 +563,7 @@ export class RoomDurableObject extends DurableObject<Env> {
     let metadata = this.readMetadata();
     if (!metadata) return;
     const now = Date.now();
-    this.disconnectInactivePlayers(now);
+    if (!metadata.holiday) this.disconnectInactivePlayers(now);
     metadata = this.readMetadata();
     if (!metadata) return;
     if (metadata.expiredAt === undefined && now - metadata.lastActivityAt >= ROOM_EXPIRY_MS) {
@@ -544,6 +576,16 @@ export class RoomDurableObject extends DurableObject<Env> {
       });
     }
 
+    if (metadata.expiredAt === undefined && metadata.holiday) {
+      this.reconcilePenguinDue(now);
+      const current = this.readMetadata()!;
+      if (current.holiday?.presenceAt !== undefined && current.holiday.presenceAt <= now) {
+        this.writeMetadata({ ...current, holiday: { stageId: current.holiday.stageId } });
+        this.broadcastPenguinRoster();
+      }
+      await this.scheduleAlarm();
+      return;
+    }
     if (metadata.expiredAt === undefined) {
       await this.reconcileShirtFightDue(now, true);
       await this.reconcileStarGardenDue(now);
@@ -602,15 +644,31 @@ export class RoomDurableObject extends DurableObject<Env> {
     }
 
     const now = Date.now();
+    const currentMetadata = this.readMetadata();
+    if (!currentMetadata || currentMetadata.expiredAt !== undefined || now - currentMetadata.lastActivityAt >= ROOM_EXPIRY_MS) {
+      this.sendError(socket, "ROOM_EXPIRED", "Room no longer exists.", message.requestId);
+      socket.close(1008, "Room unavailable");
+      return;
+    }
+    if (currentMetadata.holiday) this.reconcilePenguinDue(now);
     this.ctx.storage.transactionSync(() => {
       this.sql.exec(
         "UPDATE players SET connected = 1, disconnected_at = NULL, last_seen_at = ? WHERE id = ?",
         now,
         player.id
       );
-      this.writeMetadata({ ...this.readMetadata()!, lastActivityAt: now });
+      const next = { ...this.readMetadata()!, lastActivityAt: now };
+      this.writeMetadata(player.connected ? next : this.withHolidayPresence(next, now));
     });
     socket.serializeAttachment({ playerId: player.id } satisfies SocketAttachment);
+    if (currentMetadata.holiday) {
+      this.sendPenguinRoster(socket);
+      this.sendPenguin(socket, player.id);
+      this.send(socket, { type: "command.ack", requestId: message.requestId, payload: { accepted: true } });
+      if (!player.connected && player.id === currentMetadata.holiday.stageId) this.broadcastPenguin();
+      await this.scheduleAlarm();
+      return;
+    }
     await this.scheduleAlarm();
     this.send(socket, { type: "room.snapshot", payload: this.roomView() });
     this.sendGameState(socket, player.id);
@@ -631,6 +689,12 @@ export class RoomDurableObject extends DurableObject<Env> {
       return;
     }
 
+    const metadata = this.readMetadata();
+    if (metadata?.holiday) {
+      await this.handlePenguinMessage(socket, connectedPlayer, metadata, message);
+      return;
+    }
+    if (message.type === "holiday.command") throw new GameRuleError("GAME_NOT_AVAILABLE", "Join a Penguin Panic event room first.");
     await this.reconcileStarGardenDue(Date.now());
 
     if (message.type === "room.reconnect") {
@@ -854,6 +918,174 @@ export class RoomDurableObject extends DurableObject<Env> {
     await this.scheduleAlarm();
   }
 
+  private readPenguin(): PenguinState {
+    const row = this.sql.exec<{ json_value: string }>("SELECT json_value FROM room_state WHERE key = 'penguin'").toArray()[0];
+    if (!row) throw new Error("Penguin Panic state missing");
+    return JSON.parse(row.json_value) as PenguinState;
+  }
+
+  private writePenguin(state: PenguinState): void {
+    this.sql.exec(
+      `INSERT INTO room_state (key, json_value, updated_at) VALUES ('penguin', ?, ?)
+       ON CONFLICT(key) DO UPDATE SET json_value = excluded.json_value, updated_at = excluded.updated_at`,
+      JSON.stringify(state), Date.now()
+    );
+  }
+
+  private stageConnected(metadata: RoomMetadata): boolean {
+    return this.sql.exec<{ connected: number }>("SELECT connected FROM players WHERE id = ?", metadata.holiday!.stageId).toArray()[0]?.connected === 1;
+  }
+
+  private reconcilePenguinDue(now: number): boolean {
+    const metadata = this.readMetadata();
+    if (!metadata?.holiday || metadata.expiredAt !== undefined) return false;
+    const state = this.readPenguin();
+    if (state.deadline === null || state.deadline > now) return false;
+    const next = advancePenguinDue(state, { now, random: secureRandom, stageConnected: this.stageConnected(metadata) });
+    if (next === state) return false;
+    this.ctx.storage.transactionSync(() => {
+      this.writePenguin(next);
+      this.sql.exec("DELETE FROM processed_requests WHERE request_id LIKE 'penguin-pick:%'");
+    });
+    if (next.active.length !== state.active.length) this.broadcastPenguinRoster();
+    this.broadcastPenguin(next, metadata);
+    return true;
+  }
+
+  private penguinRosterMessages(): Extract<ServerMessage, { type: "holiday.roster" }>[] {
+    const metadata = this.readMetadata()!;
+    const state = this.readPenguin();
+    const active = new Set(state.active);
+    const members = this.readPlayers().filter((player) => player.id !== metadata.holiday!.stageId).map((player) => ({
+      id: player.id, name: player.displayName, connected: player.connected, active: active.has(player.id)
+    }));
+    const batches = Math.max(1, Math.ceil(members.length / HOLIDAY_ROSTER_BATCH));
+    return Array.from({ length: batches }, (_, batch) => ({
+      type: "holiday.roster",
+      payload: { batch, batches, members: members.slice(batch * HOLIDAY_ROSTER_BATCH, (batch + 1) * HOLIDAY_ROSTER_BATCH) }
+    }));
+  }
+
+  private sendPenguinRoster(socket: WebSocket): void {
+    for (const message of this.penguinRosterMessages()) this.send(socket, message);
+  }
+
+  private broadcastPenguinRoster(): void {
+    for (const message of this.penguinRosterMessages()) this.broadcast(message);
+  }
+
+  private sendPenguin(socket: WebSocket, playerId: string, state = this.readPenguin(), metadata = this.readMetadata()!, publicView?: PenguinPublicView): void {
+    this.send(socket, {
+      type: "holiday.state",
+      payload: {
+        public: publicView ?? projectPenguinPublic(state, metadata.roomCode, this.stageConnected(metadata), Date.now()),
+        private: projectPenguinPrivate(state, playerId, playerId === metadata.holiday!.stageId)
+      }
+    });
+  }
+
+  private broadcastPenguin(state = this.readPenguin(), metadata = this.readMetadata()!): void {
+    const projection = projectPenguinPublic(state, metadata.roomCode, this.stageConnected(metadata), Date.now());
+    for (const socket of this.ctx.getWebSockets()) {
+      const attachment = socket.deserializeAttachment() as SocketAttachment | null;
+      if (attachment?.playerId && socket.readyState === WebSocket.OPEN) this.sendPenguin(socket, attachment.playerId, state, metadata, projection);
+    }
+  }
+
+  private async handlePenguinMessage(socket: WebSocket, actor: StoredPlayer, metadata: RoomMetadata, message: ClientMessage): Promise<void> {
+    const now = Date.now();
+    if (metadata.expiredAt !== undefined || now - metadata.lastActivityAt >= ROOM_EXPIRY_MS) {
+      this.sendError(socket, "ROOM_EXPIRED", "Room no longer exists.", message.requestId);
+      socket.close(1001, "Room expired");
+      return;
+    }
+    // Alarm delivery can lag behind the cutoff. Resolve before checking the command's segment.
+    if (this.reconcilePenguinDue(now)) await this.scheduleAlarm();
+    if (message.type === "room.reconnect") {
+      this.sendPenguinRoster(socket);
+      this.sendPenguin(socket, actor.id);
+      this.send(socket, { type: "command.ack", requestId: message.requestId, payload: { accepted: true } });
+      return;
+    }
+    if (message.type !== "holiday.command") throw new GameRuleError("GAME_NOT_AVAILABLE", "Only Penguin Panic is available in this room.");
+    // No await from here through the SQLite commit. Check current state after the alarm write above.
+    const current = this.readMetadata()!;
+    const state = this.readPenguin();
+    const command = message.payload;
+    const isStage = current.holiday!.stageId === actor.id;
+    if (command.action === "pick" ? isStage : !isStage) {
+      throw new GameRuleError(isStage ? "PLAYER_NOT_ACTIVE" : "NOT_HOST", isStage ? "The stage cannot vote." : "Only the stage can do that.");
+    }
+    if (command.instance !== state.instance || command.segment !== state.segment) {
+      throw new GameRuleError("STALE_PHASE", "That action belongs to an earlier phase.");
+    }
+    const accepted = { type: "command.ack", requestId: message.requestId, payload: { accepted: true } } as const;
+    if (command.action === "pick") {
+      const receiptKey = `penguin-pick:${message.requestId}`;
+      const receipt = `${receiptKey}:${command.sequence}:${command.island}`;
+      const previous = this.sql.exec<{ request_id: string }>(
+        "SELECT request_id FROM processed_requests WHERE player_id = ? AND request_id GLOB ?",
+        actor.id, `${receiptKey}:*`
+      ).toArray()[0];
+      if (previous && previous.request_id !== receipt) {
+        throw new GameRuleError("INVALID_COMMAND", "That request ID already saved a different pick.");
+      }
+      let next = state;
+      if (!previous) {
+        const pickedAt = Date.now();
+        next = penguinPick(state, actor.id, command, pickedAt);
+        this.ctx.storage.transactionSync(() => {
+          this.writePenguin(next);
+          this.writeMetadata({ ...current, lastActivityAt: pickedAt });
+          this.sql.exec("INSERT INTO processed_requests VALUES (?, ?, ?)", actor.id, receipt, pickedAt);
+        });
+      }
+      const saved = next.picks[actor.id]!;
+      this.send(socket, {
+        type: "holiday.pickSaved", requestId: message.requestId,
+        payload: { instance: next.instance, segment: next.segment, pick: saved.island, sequence: saved.sequence }
+      });
+      return;
+    }
+    const receipt = `penguin-host:${message.requestId}`;
+    if (this.wasProcessed(actor.id, receipt)) {
+      this.send(socket, accepted);
+      return;
+    }
+    const participants = this.readPlayers().filter((player) => player.id !== current.holiday!.stageId);
+    if (command.action === "remove") {
+      const target = participants.find((player) => player.id === command.playerId);
+      if (state.phase !== "lobby" && state.phase !== "practiceComplete") {
+        throw new GameRuleError("INVALID_PHASE", "Seats can only be removed in the lobby.");
+      }
+      if (!target || target.connected) throw new GameRuleError("INVALID_COMMAND", "Only disconnected player seats can be removed.");
+      this.ctx.storage.transactionSync(() => {
+        this.sql.exec("DELETE FROM players WHERE id = ? AND connected = 0", target.id);
+        this.sql.exec("DELETE FROM processed_requests WHERE player_id = ?", target.id);
+        this.markProcessed(actor.id, receipt);
+        this.writeMetadata({ ...current, lastActivityAt: Date.now() });
+      });
+      this.send(socket, accepted);
+      this.broadcastPenguinRoster();
+      await this.scheduleAlarm();
+      return;
+    }
+    const next = penguinHostAction(state, command.action, participants.filter((p) => p.connected).map((p) => p.id),
+      { now: Date.now(), random: secureRandom, stageConnected: true }, () => crypto.randomUUID());
+    this.ctx.storage.transactionSync(() => {
+      this.writePenguin(next);
+      this.writeMetadata({ ...current, lastActivityAt: Date.now() });
+      this.markProcessed(actor.id, receipt);
+      if (state.segment !== next.segment || state.instance !== next.instance) {
+        this.sql.exec("DELETE FROM processed_requests WHERE request_id LIKE 'penguin-pick:%'");
+      }
+    });
+    this.send(socket, accepted);
+    if (next.active !== state.active) this.broadcastPenguinRoster();
+    this.broadcastPenguin(next, current);
+    await this.scheduleAlarm();
+  }
+
   private async preparePlayer(displayName: string, isHost: boolean, now: number): Promise<NewPlayer> {
     const playerId = crypto.randomUUID();
     const sessionToken = randomToken();
@@ -868,14 +1100,14 @@ export class RoomDurableObject extends DurableObject<Env> {
     };
   }
 
-  private insertPlayer(player: NewPlayer): void {
+  private insertPlayer(player: NewPlayer, normalizedName = player.displayName.toLocaleLowerCase("en-US")): void {
     this.sql.exec(
       `INSERT INTO players
         (id, display_name, normalized_name, session_token_hash, joined_at, last_seen_at, connected, disconnected_at, is_host, score)
        VALUES (?, ?, ?, ?, ?, ?, 0, NULL, ?, 0)`,
       player.id,
       player.displayName,
-      player.displayName.toLocaleLowerCase("en-US"),
+      normalizedName,
       player.sessionTokenHash,
       player.now,
       player.now,
@@ -1248,7 +1480,12 @@ export class RoomDurableObject extends DurableObject<Env> {
     const metadata = this.readMetadata();
     if (!metadata) return;
     let nextAlarm = metadata.expiredAt === undefined ? metadata.lastActivityAt + ROOM_EXPIRY_MS : Number.POSITIVE_INFINITY;
-    const players = this.readPlayers();
+    if (metadata.holiday && metadata.expiredAt === undefined) {
+      nextAlarm = Math.min(nextAlarm, this.readPenguin().deadline ?? Infinity, metadata.holiday.presenceAt ?? Infinity);
+      await this.ctx.storage.setAlarm(nextAlarm);
+      return;
+    }
+    const players = metadata.holiday ? [] : this.readPlayers();
     for (const player of players) {
       if (player.connected) nextAlarm = Math.min(nextAlarm, player.lastSeenAt + PLAYER_INACTIVITY_MS);
     }

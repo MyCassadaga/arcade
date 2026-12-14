@@ -55,8 +55,9 @@ async function route(request: Request, env: Env): Promise<Response> {
     return stub.fetch(new Request(`https://room.internal${internalPath}`, request));
   }
 
-  if (request.method === "POST" && url.pathname === "/api/rooms") {
-    const body = await readJson(request);
+  if (request.method === "POST" && ["/api/rooms", "/api/holiday/rooms"].includes(url.pathname)) {
+    const holiday = url.pathname === "/api/holiday/rooms";
+    const body = holiday ? { displayName: "Penguin Panic stage" } : await readJson(request);
     if (body === PAYLOAD_TOO_LARGE) return jsonError("INVALID_COMMAND", "Request payload is too large.", 413);
     const parsed = createRoomRequestSchema.safeParse(body);
     if (!parsed.success) return jsonError("INVALID_NAME", parsed.error.issues[0]?.message ?? "Invalid display name.", 400);
@@ -67,20 +68,20 @@ async function route(request: Request, env: Env): Promise<Response> {
       const response = await stub.fetch("https://room.internal/internal/create", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ roomCode, displayName: parsed.data.displayName })
+        body: JSON.stringify({ roomCode, displayName: parsed.data.displayName, holiday })
       });
       if (response.status !== 409) return response;
     }
     return jsonError("SERVER_ERROR", "Could not allocate a room code. Please try again.", 503);
   }
 
-  const match = url.pathname.match(/^\/api\/rooms\/([^/]+)\/(join|session|socket)$/u);
+  const match = url.pathname.match(/^\/api\/(holiday\/)?rooms\/([^/]+)\/(join|session|socket)$/u);
   if (match) {
-    const parsedCode = roomCodeSchema.safeParse(match[1]);
+    const parsedCode = roomCodeSchema.safeParse(match[2]);
     if (!parsedCode.success) return jsonError("ROOM_NOT_FOUND", "Room no longer exists.", 404);
     const stub = env.ROOMS.get(env.ROOMS.idFromName(parsedCode.data));
 
-    if (match[2] === "join" && request.method === "POST") {
+    if (match[3] === "join" && request.method === "POST") {
       const body = await readJson(request);
       if (body === PAYLOAD_TOO_LARGE) return jsonError("INVALID_COMMAND", "Request payload is too large.", 413);
       const parsed = joinRoomRequestSchema.safeParse(body);
@@ -88,11 +89,11 @@ async function route(request: Request, env: Env): Promise<Response> {
       return stub.fetch("https://room.internal/internal/join", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(parsed.data)
+        body: JSON.stringify({ ...parsed.data, holiday: Boolean(match[1]) })
       });
     }
 
-    if (match[2] === "session" && request.method === "POST") {
+    if (!match[1] && match[3] === "session" && request.method === "POST") {
       const body = await readJson(request);
       if (body === PAYLOAD_TOO_LARGE) return jsonError("INVALID_COMMAND", "Request payload is too large.", 413);
       const parsed = roomSessionRequestSchema.safeParse(body);
@@ -104,7 +105,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       });
     }
 
-    if (match[2] === "socket" && request.method === "GET") {
+    if (!match[1] && match[3] === "socket" && request.method === "GET") {
       return stub.fetch(new Request("https://room.internal/internal/socket", request));
     }
   }
