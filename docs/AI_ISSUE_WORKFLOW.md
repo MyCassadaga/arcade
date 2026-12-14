@@ -1,4 +1,4 @@
-# Portable issue workflow v3.6
+# Portable issue workflow v4.0
 
 This is the procedural authority for issue work. The issue is the canonical intent,
 decision and evidence record; the PR links to it. Do not copy the full record into
@@ -12,11 +12,10 @@ Advice, questions, explanation and read-only diagnosis authorize inspection and 
 only. A question during authorized work does not amend the scope or abandon that work;
 answer it and continue the established contract unless the owner explicitly changes it.
 Drafting a packet does not file it or authorize Work. Requested filing of an already-written
-ticket needs no model handoff; an authorized publisher performs the durable issue write.
+ticket needs no handoff. An authorized publisher performs the durable issue write.
 When Patch is asked for substantive discovery or to shape a ticket, use the existing
 read-only `pw_designer`; Patch or another authorized publisher records its result. Simple
-questions need no handoff. A user may instead use a separate verified chat using the advanced model
-for read-only discovery and tickets; it is optional, not a mandatory preparatory chat.
+questions need no handoff. A separate chat for discovery is optional.
 
 Use `templates/AI_ISSUE_TEMPLATE.md` through **Scope contract** only. Preserve the
 original request as an accurate excerpt with a durable source reference, or quote
@@ -42,14 +41,14 @@ CI does not itself deploy to production or perform unauthorized provider writes
 before pushing. Apply section 4 admission checks before publication or any CI trigger.
 Use approved repository mechanisms; do not change CI to evade a gate.
 
-Straightforward authorized issues can go directly to Patch; the sole worker autonomously
-handles bounded implementation, ordinary corrections and required independent review.
-No extra preparatory chat or manual model switch is required when native dispatch can
-start the configured worker.
+The primary chat normally owns implementation, tests and corrections. Throughout
+this workflow, “worker” means that single owner. If Patch coordinates the issue,
+it hands implementation to one worker and arranges any required design and review
+that the worker cannot start directly. The coordinating chat stays out of edits.
 
 Read the original request, issue plus material comments, applicable instruction
 chain, working state and relevant profile/map entries. Establish one implementation
-owner and confirm role availability using `AI_WORKFLOW_MODELS.md`. Before creating a
+owner and follow the role boundaries in `AI_WORKFLOW_MODELS.md`. Before creating a
 branch or draft, inspect overlapping issues/PRs, working trees and prior branches,
 including unpublished commits and dirty work. Keep one active issue/release scope per
 target, one owner, one branch and one draft. Reuse the established lane; supersede it
@@ -92,7 +91,7 @@ A prior direct design decision can satisfy this substantive design gate when its
 contract, source, invariants, risks and selected approach still match the current issue;
 record its source and why it applies rather than requesting another pass. Discovery or
 ticket drafting alone does not satisfy mandatory design. Reuse a qualifying decision from a
-separate verified advanced-model chat. Tests, Git/status loops and release bookkeeping
+separate chat. Tests, Git/status loops and release bookkeeping
 remain with the roles that own them. A trivial change
 following a verified, already-approved pattern only needs the worker's concise
 path/test note. Do not add a routine second plan reviewer to a solution chosen by the configured designer.
@@ -127,9 +126,9 @@ and agent ideas do not become approved requirements.
 
 | Lane | Trigger | Design / final review | Evidence depth |
 |---|---|---|---|
-| ROUTINE | Copy, docs, bounded styling, pure isolated logic without sensitive effects | Existing pattern can skip design; independent routine reviewer | Relevant checks; UI preview when behavior/layout changes |
-| STANDARD | Ordinary UI/API/state using established patterns | Configured designer unless genuinely trivial pattern; independent routine reviewer | Focused tests, affected integration and configured CI |
-| HIGH | Auth/permissions/privacy/security, money, existing-data/schema mutation, provider effects, concurrency/idempotency, mutating jobs, destructive or sensitive shared foundations | Configured designer and fresh independent HIGH reviewer | Failure/negative paths, compatibility/recovery, affected suites and required CI |
+| ROUTINE | Copy, docs, bounded styling, pure isolated logic without sensitive effects | Existing pattern can skip design; independent `pw_reviewer` | Relevant checks; UI preview when behavior/layout changes |
+| STANDARD | Ordinary UI/API/state using established patterns | Configured designer unless genuinely trivial pattern; independent `pw_reviewer` | Focused tests, affected integration and configured CI |
+| HIGH | Auth/permissions/privacy/security, money, existing-data/schema mutation, provider effects, concurrency/idempotency, mutating jobs, destructive or sensitive shared foundations | Configured designer and fresh independent `pw_reviewer` with HIGH scrutiny | Failure/negative paths, compatibility/recovery, affected suites and required CI |
 
 Apply repository-specific additional risks. Small diffs can be HIGH; do not downgrade
 to save cost. Trace only applicable risks. For auth, test unauthorized actors and
@@ -205,6 +204,12 @@ when rendering, client state, consumed API shape and access are unchanged; docs 
 do not invalidate provider mocks; retry logic does not invalidate schema/migration
 evidence when its code, dependencies, state and behavior are unchanged.
 
+For game visuals, open approved references before design and again during runtime
+QA and independent review. Record what must match and tolerated differences.
+Compare actual captures at supported sizes with references and observe motion.
+Keep functional and visual acceptance separate. Missing evidence or a material
+mismatch blocks visual acceptance. Unaffected UI evidence remains reusable.
+
 For affected real UI behavior, exercise the preview/local interaction, including
 relevant loading/error/permission states and mobile/desktop where affected. Screenshots
 alone do not prove saving, routing or persistence. Provider-safe mocks/fixtures are
@@ -235,8 +240,10 @@ Base changes require inspection of the new combined diff and affected evidence.
 
 ## 5. Independent review and corrections
 
-Stabilize a commit and applicable UI evidence, then start a separate read-only reviewer
-context for the lane. Use the draft PR diff where publication is permitted; when publication
+Stabilize a commit and applicable UI evidence, then explicitly start a fresh
+read-only `pw_reviewer` separate from both designer and implementer. Use this
+role in every lane. For HIGH, verify applicable authorization, financial and
+state integrity, concurrency, replay, compatibility, external effects and recovery. Use the draft PR diff where publication is permitted; when publication
 would admit CI requiring prior review, supply the frozen local base/head diff instead.
 This applies to initial publication and every correction/synchronization of an existing
 draft. Publish only after section 4 admission prerequisites hold. Required checks may run
@@ -305,8 +312,8 @@ otherwise await direct owner authorization. Missing release prerequisites yield
 candidate identity, review result, release authority/grant reference, blockers if any,
 and production actions performed.
 
-Append a small run-cost line to the canonical record: role invocations and observed
-model/effort evidence, review/correction counts, repeated expensive commands + reason,
+Append a small run-cost line to the canonical record: role invocations,
+review/correction counts, repeated expensive commands + reason,
 human interruptions + reason, tokens/cost only when actually exposed. Use existing run
 metadata; absence means unmeasured, not zero. Never infer task cost from account-wide
-quota percentages or promise savings from model names alone.
+quota percentages.

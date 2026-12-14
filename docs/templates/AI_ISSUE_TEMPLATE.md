@@ -25,7 +25,7 @@ Work authority: <user instruction/reference>
 Intent comparison: <faithful, or material mismatch and resolution>
 Contract/design version: <v1, then meaningful amendments only>
 Risk + reason: <ROUTINE/STANDARD/HIGH>
-Owner / designer / reviewer: <role, run IDs and model dispatch evidence>
+Owner / designer / reviewer: <role and run IDs>
 Current state: <local branch/dirty/head; published PR/head; exact CI run/result/tested SHA; reviewed base/head; approval/merge; deployed identity/postchecks; existing overlap disposition>
 Relevant source/map: <verified paths + identity; affected callers/effects>
 Selected approach: <smallest coherent reuse; rationale if internal redesign necessary>
@@ -52,5 +52,5 @@ worktree, base/head; frozen version; owner/designer/reviewer IDs; valid/invalid 
 remaining work; defect/approach attempts; exact permitted next action; authority boundary. On completion
 replace with the canonical release record specified by AI_WORKFLOW_RELEASE.md.>
 Release approval: <direct owner authorization, or Patch identity/run + “approved under owner grant <reference/version>” bound to candidate/procedure/targets/actions>
-Run cost: <role invocations/model evidence; review rounds; repeated costly checks/reason;
+Run cost: <role invocations; review rounds; repeated costly checks/reason;
 human interruptions/reason; token/cost measurements if exposed, otherwise unmeasured>

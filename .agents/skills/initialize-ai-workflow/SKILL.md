@@ -24,15 +24,12 @@ explicit delegation creates no authority and leaves existing release authority u
    reports, stage snapshots or versioned package directories. Stable active paths upgrade
    in place. Inspect current branch, index and unrelated changes before writes. Reuse an
    appropriate workflow feature branch or an isolated worktree; preserve unrelated work.
-2. Preserve repository role instructions, effort and sandbox policy within the active
-   workflow. Reconcile old model fields out of the workflow role TOMLs so dispatch
-   reads the shared host settings under `docs/AI_WORKFLOW_MODELS.md`. Stage stock
-   launch-pin removal only when the installer can identify its source. Preserve mixed
-   project settings and named-profile launch choices. Resolve ambiguous config in the
-   stage. Repository installation leaves host settings and the running chat untouched.
-   Initialize the host file only when explicitly requested. Verify native capability
-   before dispatch; delegate the configured worker when the active chat cannot be
-   verified at the matching model and effort.
+2. Preserve custom role instructions, local controls and intentional launch preferences.
+   Use the primary chat for direct work. Omit model and effort overrides in roles,
+   agent defaults and native calls. Reconcile any conflicting project defaults
+   explicitly in the stage. Keep existing host settings untouched. Retire only
+   recognized old routing files and preserve any unique review requirements in
+   the single reviewer. See `docs/AI_WORKFLOW_MODELS.md` for role boundaries.
 3. Inspect obsolete workflow docs, agents, archives, versioned directories and backups for
    ownership, provenance and active references. Migrate unique useful facts/instructions,
    then remove proven redundant tracked copies in this reviewed workflow commit; Git
@@ -64,9 +61,8 @@ explicit delegation creates no authority and leaves existing release authority u
 
 Inspect tracked source/configuration read-only to fill needed repository facts in
 `docs/AI_REPO_PROFILE.md`. UNKNOWN is preferable to invented production facts.
-Preserve an existing map; update only materially changed facts. Confirm actual model
-and native delegation availability using `docs/AI_WORKFLOW_MODELS.md`, including
-configuration/session overrides. Do not retrieve secrets, alter application/runtime
+Preserve an existing map; update only materially changed facts. Confirm required independent review can run
+with the applicable controls. Do not retrieve secrets, alter application/runtime
 or CI files, billing, native protections or global/account settings, access production,
 or deploy. Read existing runtime/lockfile/test/worker settings and CI allowance/spend
 facts only as needed; INSTALL does not grant authority to change them. Preserve the
