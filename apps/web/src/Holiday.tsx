@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   displayNameSchema, roomCodeSchema, HOLIDAY_MAX_PLAYERS,
   type HolidayCommand, type PenguinIsland, type PenguinPrivateView,
@@ -18,20 +18,23 @@ function storageKey(room: string, role: Role) {
   return `team-arcade:holiday:${role}:${room}`;
 }
 
+function readHolidaySession(code: string, role: Role): RoomSessionResponse | null {
+  try {
+    const saved = localStorage.getItem(storageKey(code, role));
+    const session = saved ? JSON.parse(saved) as RoomSessionResponse : null;
+    if (session?.roomCode === code && typeof session.sessionToken === "string" && typeof session.playerId === "string") {
+      return session;
+    }
+  } catch { /* The current tab remains usable if browser storage is unavailable. */ }
+  return null;
+}
+
 function initialSession(): { session: RoomSessionResponse | null; role: Role; code: string } {
   const search = new URLSearchParams(window.location.search);
   const role = search.has("stage") ? "stage" : "player";
   const parsed = roomCodeSchema.safeParse(search.get(role === "stage" ? "stage" : "room"));
   if (!parsed.success) return { role, code: "", session: null };
-  const code = parsed.data;
-  try {
-    const saved = localStorage.getItem(storageKey(code, role));
-    const session = saved ? JSON.parse(saved) as RoomSessionResponse : null;
-    if (session?.roomCode === code && typeof session.sessionToken === "string" && typeof session.playerId === "string") {
-      return { role, code, session };
-    }
-  } catch { /* The current tab remains usable if browser storage is unavailable. */ }
-  return { role, code, session: null };
+  return { role, code: parsed.data, session: readHolidaySession(parsed.data, role) };
 }
 
 export default function Holiday() {
@@ -45,11 +48,24 @@ export default function Holiday() {
     ? "This browser no longer has the stage session. Create a fresh room to host again."
     : "");
   const [storageWarning, setStorageWarning] = useState(false);
+  const room = roomCodeSchema.safeParse(code);
+  const savedPlayer = room.success ? readHolidaySession(room.data, "player") : null;
+
+  function openSeat(next: RoomSessionResponse, nextRole: Role) {
+    window.history.replaceState(null, "", `/holiday?${nextRole === "stage" ? "stage" : "room"}=${next.roomCode}`);
+    setEntryError("");
+    setCode(next.roomCode);
+    setRole(nextRole);
+    setSession(next);
+  }
 
   async function enter(nextRole: Role, event?: FormEvent) {
     event?.preventDefault();
     if (busy) return;
-    const room = roomCodeSchema.safeParse(code);
+    if (nextRole === "player" && savedPlayer) {
+      openSeat(savedPlayer, "player");
+      return;
+    }
     const displayName = displayNameSchema.safeParse(name);
     if (nextRole === "player" && (!room.success || !displayName.success)) {
       setEntryError(room.error?.issues[0]?.message ?? displayName.error?.issues[0]?.message ?? "Enter a room code and name.");
@@ -62,10 +78,7 @@ export default function Holiday() {
       try {
         localStorage.setItem(storageKey(joined.roomCode, nextRole), JSON.stringify(joined));
       } catch { setStorageWarning(true); }
-      window.history.replaceState(null, "", `/holiday?${nextRole === "stage" ? "stage" : "room"}=${joined.roomCode}`);
-      setCode(joined.roomCode);
-      setRole(nextRole);
-      setSession(joined);
+      openSeat(joined, nextRole);
     } catch (error) {
       setEntryError(error instanceof Error ? error.message : "The room could not be opened.");
     } finally {
@@ -90,8 +103,8 @@ export default function Holiday() {
       <form onSubmit={(event) => void enter("player", event)}>
         <h2>Join a game</h2>
         <label>Room code<input required value={code} onChange={(event) => setCode(event.target.value.toUpperCase())} maxLength={6} autoCapitalize="characters" autoComplete="off" /></label>
-        <label>Your name<input required value={name} onChange={(event) => setName(event.target.value)} maxLength={24} autoComplete="nickname" /></label>
-        <button disabled={busy}>Join game</button>
+        {!savedPlayer && <label>Your name<input required value={name} onChange={(event) => setName(event.target.value)} maxLength={24} autoComplete="nickname" /></label>}
+        <button disabled={busy}>{savedPlayer ? "Resume saved seat" : "Join game"}</button>
       </form>
       {entryError && <p className="holiday-error" role="alert">{entryError}</p>}
     </div>
@@ -191,7 +204,7 @@ function HolidayRoom({ session, forget, storageWarning }: { session: RoomSession
           {room.phase === "practiceComplete" && <p>Only connected players will start. Seats marked disconnected will sit out.</p>}
         </> : <p>{self}, wait here for the stage to {room.phase === "lobby" ? "start practice" : "start the game"}.</p>}
       </section>
-      <Roster members={socket.holidayRoster} lobby connected={connected} onRemove={stage ? (member) => setConfirmation({ action: "remove", member }) : undefined} />
+      <Roster members={socket.holidayRoster} lobby connected={connected} fitStage={stage} onRemove={stage ? (member) => setConfirmation({ action: "remove", member }) : undefined} />
     </div> : <div className="holiday-play">
       <section className="holiday-play-panel" aria-label="Game">
         {!stage && <div className="holiday-prompt">
@@ -215,7 +228,7 @@ function HolidayRoom({ session, forget, storageWarning }: { session: RoomSession
           {seat.result === "missed" && <strong>You missed two picks. Watch the rest here.</strong>}
         </div>}
       </section>
-      {showRoster && <Roster members={socket.holidayRoster} lobby={false} connected={connected} />}
+      {showRoster && <Roster members={socket.holidayRoster} lobby={false} connected={connected} fitStage />}
     </div>}
 
     <footer className="holiday-footer">
@@ -295,14 +308,39 @@ function Board({ room, selected, stage, canPick, onPick, names }: {
   </div>;
 }
 
-function Roster({ members, lobby, connected, onRemove }: {
+function Roster({ members, lobby, connected, fitStage = false, onRemove }: {
   members: PenguinRosterMember[];
   lobby: boolean;
   connected: number;
+  fitStage?: boolean;
   onRemove?: ((member: PenguinRosterMember) => void) | undefined;
 }) {
-  const visible = members.filter((member) => lobby || member.active).sort((a, b) => a.name.localeCompare(b.name));
-  const pageSize = visible.some((member) => member.name.length > 14 || (lobby && !member.connected)) ? 12 : 24;
+  const visible = useMemo(() => members.filter((member) => lobby || member.active)
+    .sort((a, b) => a.name.localeCompare(b.name)), [members, lobby]);
+  const viewport = useRef<HTMLDivElement>(null);
+  const measurement = useRef<HTMLUListElement>(null);
+  const [fittedSize, setFittedSize] = useState(2);
+
+  useLayoutEffect(() => {
+    const area = viewport.current;
+    const list = measurement.current;
+    if (!fitStage || !area || !list || !list.firstElementChild) return;
+    const fit = () => {
+      const first = list.firstElementChild!;
+      const line = Number.parseFloat(getComputedStyle(first).lineHeight);
+      const gap = Number.parseFloat(getComputedStyle(list).rowGap);
+      const tallest = Math.max(...Array.from(list.children, (item) => item.getBoundingClientRect().height));
+      const rows = Math.max(1, Math.floor((area.clientHeight + gap) / (tallest + gap)));
+      setFittedSize(Math.min(rows * 2, tallest > line * 1.5 ? 12 : 24));
+    };
+    const observer = new ResizeObserver(fit);
+    observer.observe(area);
+    observer.observe(list);
+    fit();
+    return () => observer.disconnect();
+  }, [fitStage, visible]);
+
+  const pageSize = fitStage ? fittedSize : visible.some((member) => member.name.length > 14 || (lobby && !member.connected)) ? 12 : 24;
   const pages = Math.max(1, Math.ceil(visible.length / pageSize));
   const [page, setPage] = useState(0);
   const shown = page % pages;
@@ -311,17 +349,22 @@ function Roster({ members, lobby, connected, onRemove }: {
     const timer = window.setInterval(() => setPage((index) => (index + 1) % pages), 5000);
     return () => window.clearInterval(timer);
   }, [pages]);
-  return <aside className={`holiday-roster${pageSize === 12 ? " holiday-roster-long" : ""}`} aria-label={lobby ? "Player roster" : "Survivors"}>
+
+  const names = (entries: PenguinRosterMember[], measuring = false) => entries.map((member) => <li key={member.id}>
+    {member.name}{lobby && !member.connected && <small>Disconnected {onRemove && <button disabled={measuring} onClick={() => onRemove(member)}>Remove</button>}</small>}
+  </li>);
+  return <aside className={`holiday-roster${fitStage ? " holiday-roster-stage" : ""}`} aria-label={lobby ? "Player roster" : "Survivors"}>
     <h2 className={lobby ? "holiday-roster-lobby-heading" : undefined}>{lobby ? "Connected" : "Still in"} <strong>{lobby ? `${connected} / ${HOLIDAY_MAX_PLAYERS}` : visible.length}</strong></h2>
     {visible.length === 0 && <p>{lobby ? "Waiting for players" : "Waiting for the next round"}</p>}
-    <ul>{visible.slice(shown * pageSize, (shown + 1) * pageSize).map((member) => <li key={member.id}>
-      {member.name}{lobby && !member.connected && <small>Disconnected {onRemove && <button onClick={() => onRemove(member)}>Remove</button>}</small>}
-    </li>)}</ul>
-    {pages > 1 && <nav aria-label="Roster pages">
+    <div className="holiday-roster-list" ref={viewport}>
+      <ul>{names(visible.slice(shown * pageSize, (shown + 1) * pageSize))}</ul>
+      {fitStage && <ul ref={measurement} className="holiday-roster-measure" aria-hidden="true" inert>{names(visible, true)}</ul>}
+    </div>
+    {pages > 1 ? <nav aria-label="Roster pages">
       <button onClick={() => setPage((shown + pages - 1) % pages)} aria-label="Previous roster page">‹</button>
       <span>{shown + 1} / {pages}</span>
       <button onClick={() => setPage((shown + 1) % pages)} aria-label="Next roster page">›</button>
-    </nav>}
+    </nav> : fitStage && <div className="holiday-roster-nav-space" />}
   </aside>;
 }
 

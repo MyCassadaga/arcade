@@ -49,6 +49,11 @@ export function useRoomSocket(
     setCommandPending(pendingRequestIdsRef.current.size > 0);
   }, []);
 
+  const clearPendingRequests = useCallback(() => {
+    pendingRequestIdsRef.current.clear();
+    setCommandPending(false);
+  }, []);
+
   useEffect(() => {
     let disposed = false;
     let reconnectTimer: number | undefined;
@@ -69,8 +74,7 @@ export function useRoomSocket(
       socketRef.current = null;
       window.clearTimeout(reconnectTimer);
       clearInactivityTimer();
-      pendingRequestIdsRef.current.clear();
-      setCommandPending(false);
+      clearPendingRequests();
       setStatus("inactive");
       setMessage("Disconnected after 15 minutes without player activity. Your seat is still saved.");
       socket.close(PLAYER_INACTIVITY_CLOSE_CODE, PLAYER_INACTIVITY_CLOSE_REASON);
@@ -94,6 +98,7 @@ export function useRoomSocket(
       }
       const current = socketRef.current;
       if (current && (current.readyState === WebSocket.OPEN || current.readyState === WebSocket.CONNECTING)) return;
+      if (current) clearPendingRequests();
       window.clearTimeout(reconnectTimer);
       setStatus(attempt === 0 ? "connecting" : "reconnecting");
       const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
@@ -160,8 +165,7 @@ export function useRoomSocket(
       const handleClose = async (event: CloseEvent) => {
         if (disposed || fatal || socketRef.current !== socket) return;
         socketRef.current = null;
-        pendingRequestIdsRef.current.clear();
-        setCommandPending(false);
+        clearPendingRequests();
         clearInactivityTimer();
         if (isInactivityClose(event.code, event.reason)) {
           inactiveRef.current = true;
@@ -232,7 +236,7 @@ export function useRoomSocket(
       socketRef.current = null;
       socket?.close();
     };
-  }, [connectionGeneration, finishRequest, holiday, revalidateOpaqueFailures, roomCode, sessionToken]);
+  }, [clearPendingRequests, connectionGeneration, finishRequest, holiday, revalidateOpaqueFailures, roomCode, sessionToken]);
 
   const send = useCallback((clientMessage: ClientMessage): boolean => {
     if (socketRef.current?.readyState !== WebSocket.OPEN) {
@@ -254,11 +258,12 @@ export function useRoomSocket(
   const reconnect = useCallback(() => {
     if (!holiday && !inactiveRef.current) return;
     inactiveRef.current = false;
+    clearPendingRequests();
     setMessage(null);
     setFatalSession(false);
     setStatus("connecting");
     setConnectionGeneration((generation) => generation + 1);
-  }, [holiday]);
+  }, [clearPendingRequests, holiday]);
 
   return { room, game, holidayState, holidayRoster, status, message, fatalSession, commandPending, send, recordActivity, reconnect };
 }

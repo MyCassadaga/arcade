@@ -129,13 +129,16 @@
   padding: 0;
   margin: 0;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: 12px;
   row-gap: 7px;
 }
 .holiday-roster li { min-width: 0; overflow-wrap: anywhere; font-size: clamp(16px, 1.7vw, 22px); line-height: 1.13; }
 .holiday-roster li small { display: block; color: #b9d2df; font-size: .72em; }
-.holiday-roster-long ul { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 8px; }
+.holiday-roster-stage { contain: size; min-height: 260px; }
+.holiday-roster-stage .holiday-roster-list { flex: 1; min-height: 0; overflow: hidden; position: relative; }
+.holiday-roster-measure { position: absolute; inset: 0 0 auto; visibility: hidden; pointer-events: none; }
+.holiday-roster-nav-space { flex: 0 0 41px; }
 .holiday-roster nav { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: auto; padding-top: 7px; }
 .holiday-roster nav button { padding: 0 14px; min-height: 34px; }
 .holiday-roster li button { min-height: 28px; padding: 2px 6px; }
@@ -150,6 +153,7 @@
 .holiday-stage .holiday-footer p { font-size: clamp(19px, 2vw, 26px); }
 .holiday-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; justify-content: flex-end; }
 .holiday-lobby-panel { padding: clamp(20px, 4vw, 50px); background: var(--holiday-panel); }
+.holiday-stage .holiday-lobby-panel { min-height: min(500px, max(340px, calc(100dvh - 194px))); }
 .holiday-lobby-panel > * + * { margin-top: 18px; }
 .holiday-lobby-panel h2 { font-size: clamp(25px, 3vw, 38px); }
 .holiday-lobby-panel p { max-width: 43ch; }
