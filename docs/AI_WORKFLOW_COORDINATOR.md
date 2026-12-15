@@ -1,9 +1,9 @@
 # Coordinator routing
 
 This file governs coordination only. Issue execution remains in
-`AI_ISSUE_WORKFLOW.md`, role/model dispatch in `AI_WORKFLOW_MODELS.md`, and release in
+`AI_ISSUE_WORKFLOW.md`, role handoffs in `AI_WORKFLOW_MODELS.md`, and release in
 `AI_WORKFLOW_RELEASE.md`. Use the platform's existing native dispatch and notification
-tools; this workflow creates no scheduler, database, label-driven model execution or
+tools; this workflow creates no scheduler, database, label-driven execution or
 new orchestration service.
 
 ## Authority and repository access
@@ -31,7 +31,7 @@ mean equivalent Work authority; `IN_PROGRESS` has one owner; `RELEASE_READY` mea
 candidate can enter the release guide's authority routing but grants no production action;
 `REVIEW` means a candidate is in independent inspection; `BLOCKED` means a real unresolved
 gate; `DONE` means completed release postchecks or a defined non-release completion.
-Metadata alone never authorizes work or release or executes models; trusted entry into
+Metadata alone never authorizes work or release. Trusted entry into
 explicitly owner-authorized queue semantics may carry only its defined Work authority.
 
 ## Ownership and dispatch
@@ -49,16 +49,16 @@ Advice and questions remain read-only and do not amend active scope. Drafting, r
 filing and Work authority are distinct. For substantive discovery or ticket shaping,
 route to existing read-only `pw_designer`; an authorized publisher makes durable writes.
 Simple questions or filing an already-written ticket need no handoff. Straightforward
-Work can come directly to Patch, which dispatches the sole configured worker for bounded
-implementation, corrections and required review. A separate verified discovery chat using the advanced model is optional; reuse a current substantive design decision under the issue procedure,
-without an automatic second pass or a manual model switch.
+Work can go to the primary chat directly. When Patch coordinates, delegate
+implementation and corrections to one worker. If the worker cannot start nested
+agents, Patch starts the required designer and independent reviewer on its behalf.
+Reuse a current substantive design decision under the issue procedure.
 
 Before dispatch, inspect actual current repository state and the issue/PR, existing
 worker, branch/worktree, continuation, frozen design and reviewer identities. Resume an
 established lane; an idle worker does not abandon ownership. Resolve ambiguous or
 conflicting owners before work and never create a parallel implementation lane. A
-coordinator uses the execution setting for new coordination dispatches and leaves
-implementation, design and review to their assigned roles. Patch normally coordinates; it may assume the single-worker role
+coordinator leaves implementation, design and review to their assigned roles. Patch normally coordinates; it may assume the single-worker role
 only after an explicit reassignment made under the issue policy, with no overlapping lane.
 
 Repository facts never carry across repositories. When offline or after interruption,

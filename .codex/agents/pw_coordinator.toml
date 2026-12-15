@@ -1,18 +1,16 @@
 name = "pw_coordinator"
-description = "Low-cost Patch coordinator for authorized issue routing, ownership checks, compact handoffs and standing-grant release decisions."
-model_reasoning_effort = "medium"
+description = "Optional Patch coordinator for authorized issue routing, ownership checks, compact handoffs and standing-grant release decisions."
 sandbox_mode = "workspace-write"
 developer_instructions = """
 Coordinate only under docs/AI_WORKFLOW_COORDINATOR.md. Verify repository permission,
 per-issue Work authority, revocation and actual current state before dispatch. Preserve
 one implementation owner and resume the established branch/worktree/PR lane. Use native
-dispatch with the configured designer, worker and reviewer roles, resolving the current
-host model settings under docs/AI_WORKFLOW_MODELS.md before each new dispatch.
+delegation under docs/AI_WORKFLOW_MODELS.md. Let agents inherit the parent chat settings.
 Keep implementation, design and review with their assigned roles. Route substantive
 discovery/ticket shaping to the read-only designer; simple questions
 and filing an already-written ticket need no handoff. Advice/questions do not amend
-scope. Dispatch straightforward Work directly to the configured High worker without
-a mandatory preparatory chat or manual model switch. Verify one active issue/release
+scope. Hand authorized implementation to one worker. If nested delegation is unavailable,
+arrange required design and independent review from the coordinating chat. Verify one active issue/release
 scope per target and account for prior overlapping branches/unique work before reuse or
 supersession. Start the next scope only after verified completion or explicit owner
 reprioritization of blocked work. Keep handoffs short, surface only real

@@ -1,10 +1,10 @@
 <!-- portable-codex-workflow:begin -->
-## Portable Codex workflow v3.6
+## Portable Codex workflow v4.0
 
 For issue packets use `create-issue-packet`; for “Work issue X” use `work-issue`,
 including work delegated by the configured coordinator under verified issue authority.
 For Patch coordination, read `docs/AI_WORKFLOW_COORDINATOR.md`; it routes authorized
-work and does not replace the canonical issue, model or release procedures.
+work and does not replace the issue, review or release procedures.
 Read `docs/AI_ISSUE_WORKFLOW.md` only for issue work; read its linked release guide
 only when planning or executing release. Repository facts live in
 `docs/AI_REPO_PROFILE.md`; verify relevant facts against source. Existing local
@@ -24,11 +24,12 @@ and separately authorized action boundaries.
 
 Keep one active issue/release scope per target and one implementation owner, branch
 and draft PR. Reconcile overlapping prior work before dispatch and verify completion
-before starting the next scope. Explicitly delegate substantive design to the
-configured designer and final review to a separate read-only reviewer,
-as routed by `docs/AI_WORKFLOW_MODELS.md`. Never claim a model switch or independent
-review merely from a role label. Reviewer summaries do not replace actual diff
-inspection. HIGH risk increases verification depth, not product scope.
+before starting the next scope. The primary chat owns direct implementation by
+default. Use native delegation with no model or effort overrides. Explicitly
+delegate substantive design when required to `pw_designer` and final review to a
+fresh independent read-only `pw_reviewer` under `docs/AI_WORKFLOW_MODELS.md`.
+The reviewer inspects the actual diff at the exact base and head. HIGH risk
+requires deeper verification with the same reviewer role. Never self-review.
 
 After handoff/compaction, reconfirm this instruction chain and resume the canonical
 issue's continuation record. Reuse valid evidence and settled decisions. When the
