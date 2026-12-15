@@ -8,7 +8,7 @@ Repository [MyCassadaga/arcade](https://github.com/MyCassadaga/arcade) · Baseli
 
 1. Read the applicable [agent instructions](../AGENTS.md) and [status](STATUS.md). Identify the revision you are working on. The installed workflow governs procedure and authority. The canonical issue holds the contract, execution decisions and evidence for issue work.
 2. Match the request to [requirements](REQUIREMENTS.md), the relevant approved game record and [decisions](DECISIONS.md). Later owner direction and the version currently running may differ.
-3. Check [architecture](ARCHITECTURE.md), source and tests on the target revision. If intended and actual behavior differ, keep both visible. Confirm a change of direction before developing a replacement unless the owner clearly requested it.
+3. Check [architecture](ARCHITECTURE.md), source and tests on the target revision. If intent and implementation differ, document both and follow the [conflict procedure](../AGENTS.md#documentation-authority-and-workflow-compatibility). Continue unaffected authorized work.
 
 [Overview](#1-project-overview) · [Status](#2-current-state) · [People](#3-stakeholders) · [Rules](#4-requirements-and-business-rules) · [Decisions](#5-decisions-and-rationale) · [Architecture](#6-technical-architecture) · [Implementation](#7-implementation-details) · [Risks](#8-known-issues-and-risks) · [Plans](#9-future-plans) · [Working preferences](#10-working-preferences) · [Sources and limits](#11-reference-materials) · [History](#12-decision-history)
 
@@ -89,7 +89,7 @@ Use the [game contract index](REQUIREMENTS.md#game-contracts) for player counts,
 
 ### Source and maintenance guide
 
-This knowledge base owns project context, scope, people, preferences and historical source coverage. [README](../README.md#documentation) indexes the companion records. [Permanent operating instructions](../AGENTS.md#permanent-project-operating-instructions) identify which document to maintain for each change. Keep detailed rules in the existing game specifications and preserve their approval history.
+The Project Knowledge Base is the primary reference for durable project knowledge and continuity. It records project context, people, working preferences and historical source coverage. The active issue defines the authorized scope of the current change. [README](../README.md#documentation) indexes the companion records. [Permanent operating instructions](../AGENTS.md#permanent-project-operating-instructions) identify which document to maintain for each change. Keep detailed rules in the existing game specifications and preserve their approval history.
 
 | Source | Use |
 |---|---|

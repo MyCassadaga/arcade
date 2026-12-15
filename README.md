@@ -30,13 +30,15 @@ for ordinary games and [status](docs/STATUS.md) for drafts and release evidence.
 ## Repository operating rule
 
 Use the [knowledge base](docs/PROJECT_KNOWLEDGE_BASE.md) for project context,
-approved game records for product scope and the [installed workflow](AGENTS.md)
-for procedure and authority. Keep execution evidence in the canonical issue.
+approved specifications for product requirements and the [installed workflow](AGENTS.md)
+for procedure and authority. The active issue defines the scope of the change
+and holds its execution evidence.
 Follow the [maintenance instructions](AGENTS.md#permanent-project-operating-instructions)
 when related information changes. Preserve the approved design and stack.
 For minor ambiguity within approved scope, use the smallest consistent
 implementation and record the assumption in the PR.
-Flag conflicts before proceeding and confirm any unclear change in direction.
+Flag conflicts before proceeding with the affected work. Continue unaffected
+authorized work while resolving any unclear change in direction.
 
 ## Prerequisites
 

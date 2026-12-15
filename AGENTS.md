@@ -89,42 +89,41 @@ matching colors alone does not satisfy this requirement.
 
 ## Permanent Project Operating Instructions
 
-Use the most recent approved [Project Knowledge Base](docs/PROJECT_KNOWLEDGE_BASE.md)
-and its companion documents as the primary references for Team Arcade. Check the
-target branch and revision before drawing conclusions. Use [current status](docs/STATUS.md)
-to distinguish released behavior, pending work and open questions. A prior chat
-may be unavailable. Preserve the context a future contributor will need in the repository.
+Start with the most recent approved [Project Knowledge Base](docs/PROJECT_KNOWLEDGE_BASE.md)
+and [current status](docs/STATUS.md). Verify the target branch and revision.
+Preserve the context future contributors will need if prior chats are unavailable.
 
 ### Documentation authority and workflow compatibility
 
-The knowledge base and its companion records provide project context, established
-requirements, decisions and implementation knowledge. Approved game specifications
-and their authorized amendments govern the relevant product scope and acceptance
-criteria. Verify actual behavior against the repository at the relevant revision.
+The Project Knowledge Base and associated documentation are the primary reference for durable project knowledge, established requirements, decisions, rationale, technical context and historical continuity.
 
-The installed Portable Codex Workflow governs work authorization, issue execution,
-delegation, validation, independent review and release. For issue work, keep the
-contract, execution decisions, evidence, approvals and continuation in the
-canonical issue. Link to that record from the affected documentation.
+The installed repository development workflow governs work authorization, issue execution, delegation, independent review, validation and release procedures.
 
-Maintain documentation as part of the applicable work. This adds no separate
-approval or review process. It does not expand scope or grant release authority.
-Surface material conflicts and follow the existing workflow to resolve them.
+Approved product specifications and authorized amendments govern product requirements and acceptance criteria. The active issue defines the authorized scope of the current change.
 
-Treat confirmed decisions and implementation approaches as established. Before
-proceeding with a request that conflicts with a requirement or approved design,
-identify the conflict and cite the applicable sources. Unless the owner clearly
-intends to change that decision, ask for confirmation before developing a
+Verify current implementation and operational facts against relevant source code, configuration and runtime evidence. Distinguish intended behavior, implemented behavior, released behavior and proposed changes.
+
+Documentation does not independently authorize implementation, expand approved scope, supersede approved decisions, weaken workflow protections or authorize release.
+
+When sources materially conflict, identify the discrepancy and follow the existing workflow's resolution procedure. Continue unaffected authorized work.
+
+Maintain affected documentation as part of the existing development lifecycle. Reuse existing evidence, avoid duplicating issue records and introduce no additional approval or review cycles solely for documentation maintenance.
+
+### Established decisions and conflicts
+
+Treat confirmed decisions and implementation approaches as established. If a request
+conflicts with a requirement or approved design, identify the conflict and cite
+the applicable sources before proceeding with the affected work. Unless the
+owner clearly intends to change that decision, ask for confirmation before developing a
 replacement. An incorrect premise does not authorize a change of direction.
 If a significant correctness, security, reliability or requirements problem
 emerges, report it and its impact. Follow the applicable change and approval
 process. Never silently override a settled choice.
 
-Use source, schemas, migrations, configuration and tests to check implementation
-against approved intent. Record discrepancies with evidence in
-[STATUS](docs/STATUS.md). Identify newer conflicting information and seek
-clarification where needed. Keep proposals, owner requests,
-approved scope, implemented changes, merges and verified releases distinct.
+Check schemas, migrations and tests where relevant. Record discrepancies between
+approved intent and implementation with evidence in [STATUS](docs/STATUS.md).
+Keep the contract, execution evidence, approvals and continuation in the canonical
+issue. Link to it from the affected documentation.
 
 ### Documentation maintenance
 
