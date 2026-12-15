@@ -1,62 +1,51 @@
 # Team Arcade
 
-A browser-based real-time party-game arcade for small teams (target: 6–7 players, designed for 2–12) running entirely on Cloudflare infrastructure.
+Team Arcade is a browser arcade for small work teams. Create a room, share
+`/?room=CODE` and have everyone enter a display name. A host can run several
+games with the same group and cumulative room score. Solo games launch from
+the home page. Players need no account or installation.
 
-## Product concept
+Ordinary rooms support up to 12 seats, with a target group of six or seven.
+The shared catalog includes Who Said That?, Impostor, Categories, Shirt Fight,
+Two Truths and a Lie, AFTERPRINT, Star Garden and Ghost Circuit. System Crawl
+is intentionally hidden. See [game rules and player counts](docs/REQUIREMENTS.md#game-contracts).
 
-Players open a URL, enter a display name and room code, and immediately join a shared game lobby. No account is required. A host chooses a game and starts rounds. All gameplay happens synchronously in the browser.
+For a large group, open `/holiday` to host [Penguin Panic](docs/spec/penguin-panic/PRODUCT.md).
+It has a separate nonplaying stage and 2–100 players. See the [catalog](packages/shared/src/catalog.ts)
+for ordinary games and [status](docs/STATUS.md) for drafts and release evidence.
 
-Public arcade games:
-1. **Who Said That?** — anonymous answers; players guess the author.
-2. **Impostor** — everyone except one player knows a secret word; players submit clues, vote, and the impostor may attempt to steal the round by guessing the word.
-3. **Categories** — five rounds for 2–12 players; exact normalized duplicates cancel and unique answers earn a point. See [game rules](docs/GAME_SPEC_CATEGORIES.md).
-4. **AFTERPRINT** — a one-player daily puzzle about reconstructing five events from their final 5×5 trace. See [game rules](docs/GAME_SPEC_AFTERPRINT.md).
-5. **Star Garden** — arrange stars and claim constellations in Solo Practice, UTC Daily, or the simultaneous 2–8-player Constellation Cup. See [game rules](docs/GAME_SPEC_STAR_GARDEN.md).
+## Documentation
 
-System Crawl remains implemented, tested, and supported by the catalog, protocol, and Worker, but its catalog entry is hidden from the normal public game picker. It can be restored later by changing its explicit catalog availability.
+| To find | Start here |
+|---|---|
+| Background, scope, people, working preferences and historical sources | [Project Knowledge Base](docs/PROJECT_KNOWLEDGE_BASE.md) |
+| Current delivery, remaining work, branch differences and known problems | [Status](docs/STATUS.md) |
+| Expected behavior and acceptance criteria | [Requirements](docs/REQUIREMENTS.md), including links to the game specifications |
+| System boundaries, integrations, schema and recovery | [Architecture](docs/ARCHITECTURE.md) and [Protocol and State](docs/PROTOCOL_AND_STATE.md) |
+| Approved choices and alternatives | [Decisions](docs/DECISIONS.md) |
+| Significant changes by date | [Changelog](docs/CHANGELOG.md) |
+| Contributor instructions, verification and operating limits | [AGENTS.md](AGENTS.md), [repository profile](docs/AI_REPO_PROFILE.md), [security and tests](docs/SECURITY_TESTING_OPERATIONS.md), [visual fidelity](docs/GAME_VISUAL_FIDELITY.md) |
+| Original MVP scope and later ideas | [Master build spec](docs/MASTER_BUILD_SPEC.md), [three original prompts](codex-prompts/) and [post-MVP backlog](docs/BACKLOG_AFTER_MVP.md) |
 
-The platform is intentionally an arcade: the lobby, identity, room, scoring, reconnect, and real-time infrastructure are reusable for additional games.
+## Repository operating rule
 
-## Frozen architecture
-
-- **Monorepo:** npm workspaces
-- **Language:** TypeScript
-- **Frontend:** React + Vite
-- **API / edge runtime:** Cloudflare Workers
-- **Realtime coordination:** Cloudflare Durable Objects
-- **Realtime transport:** Durable Object WebSockets using the WebSocket Hibernation API
-- **Room persistence:** SQLite-backed Durable Object storage
-- **Optional cross-room/global persistence:** Cloudflare D1, but NOT required for MVP
-- **Static assets:** deployed with the Worker via Cloudflare Workers static assets (preferred) or equivalent Wrangler-supported static asset configuration
-- **Validation:** Zod
-- **Testing:** Vitest + React Testing Library; Playwright for multiplayer browser flows
-- **Repo hosting:** GitHub
-- **CI:** GitHub Actions
-- **Infrastructure config:** Wrangler committed to repo
-- **Authentication:** none for MVP; room-scoped anonymous player sessions only
-
-Do not substitute Firebase, Supabase, Socket.IO, Next.js, Express, or a separately hosted backend.
-
-## Current implementation
-
-The complete MVP platform and current public game catalog are implemented: the repository contains reusable multiplayer/solo infrastructure, hardened lifecycle and authorization behavior, accessibility and reconnect UX, automated coverage, and reproducible Cloudflare deployment configuration.
-
-- `apps/web`: responsive React/Vite entry and lobby UI, local anonymous session persistence, live presence, and exponential-backoff reconnect.
-- `apps/worker`: Cloudflare Worker routing plus one SQLite-backed `RoomDurableObject` per room using the WebSocket Hibernation API.
-- `packages/shared`: the single Zod-validated HTTP/WebSocket protocol and game catalog shared by browser and Worker.
-- `packages/game-core`: Cloudflare-independent plug-in contract and reusable game utilities.
-- `packages/games`: pure deterministic state machines for Who Said That?, Impostor, Categories, and AFTERPRINT, including viewer-specific public/private projections.
-- `tests/e2e`: reusable isolated-browser room helpers plus multiplayer and solo journeys covering rules, replay, reconnect, mobile/keyboard access, and room state.
-
-Room session tokens are 256-bit random opaque values. Only a SHA-256 digest is stored in the room database, and the token is sent in the first WebSocket protocol message rather than a URL. Durable Object SQLite is the only authoritative room state; no D1 database or process-global state is used.
+Use the [knowledge base](docs/PROJECT_KNOWLEDGE_BASE.md) for project context,
+approved specifications for product requirements and the [installed workflow](AGENTS.md)
+for procedure and authority. The active issue defines the scope of the change
+and holds its execution evidence.
+Follow the [maintenance instructions](AGENTS.md#permanent-project-operating-instructions)
+when related information changes. Preserve the approved design and stack.
+For minor ambiguity within approved scope, use the smallest consistent
+implementation and record the assumption in the PR.
+Flag conflicts before proceeding with the affected work. Continue unaffected
+authorized work while resolving any unclear change in direction.
 
 ## Prerequisites
 
-- Node.js 22 (see `.nvmrc`)
-- npm 10+
-- A Cloudflare account and Wrangler login only when deploying
-
-No runtime environment variables or application secrets are required. Production deployment authentication is kept outside the repository.
+Use Node.js 22 (at least 22.12.0) and npm 10+. See [.nvmrc](.nvmrc),
+[package scripts](package.json) and the [lockfile](package-lock.json).
+Local development uses Wrangler's local bindings. Cloudflare credentials and
+production secrets are unnecessary for the local app.
 
 ## Install
 
@@ -68,21 +57,14 @@ npm ci
 ## Local development
 
 ```bash
-nvm use
-npm install
 npm run dev
 ```
 
-`npm run dev` builds the web client, starts Wrangler, and serves the complete application at `http://localhost:8787` with local Durable Object persistence.
-
-For Vite hot reload, use two terminals after an initial `npm run build`:
-
-```bash
-npm run dev:worker
-npm run dev:web
-```
-
-Open `http://localhost:5173`; Vite proxies API and WebSocket traffic to Wrangler on port 8787.
+This builds the React/Vite client and runs the full Worker at
+[localhost:8787](http://localhost:8787). Local state lives under `.wrangler/state`.
+For hot reload, run `npm run build` once, then `npm run dev:worker` and
+`npm run dev:web` in separate terminals. Open [localhost:5173](http://localhost:5173).
+Vite proxies API and WebSocket traffic to port 8787.
 
 ## Validation
 
@@ -91,66 +73,56 @@ npm run lint
 npm run typecheck
 npm test
 npm run build
-npm run test:e2e
 npm run deploy:dry-run
+npx playwright install --with-deps chromium firefox webkit
+npm run test:e2e
 ```
 
-The first E2E run may require `npx playwright install chromium`. The E2E flow creates seven isolated browser contexts and exercises synchronized gameplay, scoring, private information, refresh reconnection, replay/navigation controls, and server-authoritative phase transitions.
+`npm test` runs Vitest unit/UI and Worker tests. For a focused run use
+`npm run test:unit -- <path>`, `npm run test:worker -- <path>` or
+`npx playwright test <path>`. The [Playwright projects](playwright.config.ts)
+run the broad journeys in Chromium and Shirt Fight compatibility in Firefox
+and WebKit. [Platform coverage](tests/e2e/platform.spec.ts) includes seven
+isolated players, reconnect and private roles. Check which branch is serving
+port 8787 because local Playwright can reuse a running server.
 
 ## Architecture
 
-```text
-React + Vite browser clients
-          │
-          │ HTTPS / hibernating WebSockets
-          ▼
-Cloudflare Worker ───────► static React assets
-          │
-          │ one object ID per room code
-          ▼
-RoomDurableObject ───────► SQLite-backed room, player, game,
-          │                 score, and idempotency state
-          ▼
-Pure game engines in packages/games
-```
-
-The Worker validates HTTP routing and supplies security headers. Each room Durable Object is the sole authority for sessions, presence, host controls, game state, scoring, persistence, and viewer-specific projections. The game packages contain no Cloudflare or React dependencies.
+Team Arcade uses TypeScript, npm workspaces and Zod. React Testing Library covers UI behavior. A Cloudflare Worker serves the
+SPA and routes HTTPS and WebSocket traffic to one SQLite-backed Durable Object
+per room. The object owns session, score and game state. Pure game engines
+produce per-viewer projections. Shirt Fight drawings use private R2.
+See the [implementation map](docs/ARCHITECTURE.md) and [stack constraints](docs/DECISIONS.md).
 
 ## Cloudflare deployment
 
-The committed `wrangler.jsonc` deploys the Worker, React static assets, and the `RoomDurableObject` SQLite migration as one Cloudflare Worker application.
+**A push or merge to main triggers production** through the external Cloudflare
+integration, independently of [GitHub Actions](.github/workflows/ci.yml).
+Follow the [repository profile](docs/AI_REPO_PROFILE.md) and the
+[release procedure](docs/AI_WORKFLOW_RELEASE.md) when planning or executing a
+release. Routine local validation ends at `npm run deploy:dry-run` and tests.
 
-### First local deployment
+[wrangler.jsonc](wrangler.jsonc) defines Worker `team-arcade`, static assets,
+the `ROOMS` binding and SQLite class migration, and the existing private R2
+bucket `team-arcade-drawings` via `SHIRT_FIGHT_DRAWINGS`. No D1 or KV is required.
 
-```bash
-nvm use
-npm ci
-npm run lint
-npm run typecheck
-npm test
-npm run test:e2e
-npm run deploy:dry-run
-npx wrangler login
-npm run deploy
-```
-
-Wrangler provisions the Worker, static assets, Durable Object binding, and the committed SQLite class migration from `wrangler.jsonc`. The deployment output provides the resulting `workers.dev` URL.
-
-### CI production deployment
-
-The CI workflow always validates pull requests and `main`. To enable its gated production job:
-
-1. Create a least-privilege Cloudflare API token with permission to deploy Workers, scoped to the target account.
-2. Add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as GitHub `production` environment secrets.
-3. Add the GitHub repository variable `CLOUDFLARE_DEPLOY_ENABLED` with value `true`.
-4. Protect the GitHub `production` environment if deployment approval is desired.
-5. Push a validated change to `main`; deployment runs only after validation and E2E jobs pass.
-
-Do not commit the token, account ID, or `.env` files.
+- For separately authorized manual deployment, confirm the account, Worker,
+  existing private bucket and bindings, complete validation, authenticate with
+  `npx wrangler login` and use `npm run deploy`. Record the actual result.
+- The optional Actions job requires a main push, successful validation and E2E,
+  repository variable `CLOUDFLARE_DEPLOY_ENABLED=true` and GitHub `production`
+  secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Scope credentials
+  to the intended account and keep credentials, account IDs and `.env` out of Git.
+- Verify the resulting main SHA's **Workers Builds: team-arcade** check, Build ID,
+  Version ID and main CI. A skipped Actions deploy job can accompany a successful
+  external build. Check that record before considering any additional deployment.
 
 ### Optional custom domain
 
-The default deployment needs no domain configuration. To make a Cloudflare-managed hostname the Worker origin, add this to `wrangler.jsonc` using a zone you own, then run `npm run deploy`:
+No custom hostname is required. The original example below illustrates a separate,
+owner-authorized configuration change. Check the target zone, conflicting DNS
+records and [Cloudflare custom domain guidance](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/)
+before making any such change. Keep organization domains out of source unless intentional.
 
 ```jsonc
 "routes": [
@@ -161,33 +133,9 @@ The default deployment needs no domain configuration. To make a Cloudflare-manag
 ]
 ```
 
-Replace the example hostname; do not commit a real organization domain unless it is intentionally part of the deployment configuration. The hostname must be in an active Cloudflare zone and must not already have a conflicting CNAME. Cloudflare creates the DNS record and certificate. See Cloudflare's [Custom Domains documentation](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/).
-
-### Manual Cloudflare setup summary
-
-1. Authenticate locally with `npx wrangler login`, or configure the two GitHub production secrets for CI.
-2. Confirm that the target Cloudflare account is correct and that the Worker name `team-arcade` is available.
-3. Optionally configure a custom domain as above.
-
-No D1 database, KV namespace, application secret, or dashboard-created storage resource is required. Simple cross-room create/join rate limiting is intentionally deferred until a production zone/rate-limiting policy is selected; the application enforces room capacity, schema constraints, and request-envelope bounds server-side.
-
-## Architecture notes
-
-- Room codes are collision-checked against the candidate Durable Object before allocation.
-- Display names are trimmed and unique case-insensitively; rooms are capped at 12 players.
-- Session identity and host authorization are resolved from persisted server records, never from display names or client claims.
-- Socket attachments survive hibernation; complete room state is reconstructed from SQLite after object eviction.
-- A disconnected host retains ownership for 60 seconds, then an alarm promotes the longest-connected active player.
-- Mutating commands carry request IDs and a bounded persisted deduplication set.
-- Room inactivity schedules expiry after 12 hours; heartbeat activity renews the room.
-- Who Said That? runs for three rounds. Players may revise an answer until everyone submits; guesses never expose the author map before reveal.
-- Impostor runs for four rounds with a non-repeating impostor and secret word, one tie runoff, an optional steal guess, and the documented accurate-voter bonus.
-- Categories runs for five non-repeating categories. Players can edit until everyone submits; exact normalized duplicates earn 0 and unique answers earn 1. Commands identify their game instance and round to reject delayed submissions.
-- AFTERPRINT selects a frozen numbered puzzle at each UTC day boundary. Its five-event simulator accepts every mechanically valid target-producing order, persists at most four attempts, and shares only mismatch progression.
-- The active player roster is frozen when a game starts. Reconnecting participants recover their exact private view; new joins are rejected until the room returns to the arcade because spectator mode is outside the MVP.
-- Scores accumulate for the life of the room and are retained when the host returns everyone to the arcade.
-
 ## Adding a new game
+
+For an authorized ordinary catalog game, use the existing platform.
 
 1. Add catalog metadata and a stable ID in `packages/shared/src/catalog.ts`.
 2. Add strict Zod command schemas and typed viewer projections in `packages/shared/src/protocol.ts`.
@@ -200,38 +148,10 @@ Do not add game-specific Cloudflare storage or a separate transport.
 
 ## Troubleshooting
 
-- **Wrangler cannot authenticate:** run `npx wrangler logout`, then `npx wrangler login`; in CI verify both Cloudflare secrets are set on the `production` environment.
-- **WebSocket stays reconnecting locally:** use the Worker URL at `http://localhost:8787`, or run both `npm run dev:worker` and `npm run dev:web`; confirm ports 8787 and 5173 are free and that a proxy/VPN is not blocking local WebSockets.
-- **Session ended after clearing browser storage:** anonymous session tokens cannot be recovered. Rejoin with a new unique display name, or create a new room if the old game is active.
-- **Returning to a multiplayer room:** ordinary reloads and returns to the main URL reuse the last saved room pointer and validate the existing anonymous seat before reconnecting. Explicitly choosing Leave clears that seat. A terminal saved session returns to a room-code-prefilled join screen; a network validation failure keeps the seat and offers retry.
-- **Room no longer exists:** rooms expire after 12 hours without activity and are intentionally unrecoverable.
-- **A disconnected host is still shown as host:** the 60-second reconnect grace period must elapse before the longest-connected active player is promoted.
-- **Local Durable Object state is surprising:** stop Wrangler and remove only the project-local `.wrangler/state` directory when a clean local room database is intentionally needed.
-- **Playwright has no browser:** run `npx playwright install chromium` and retry `npm run test:e2e`.
-
-## Known MVP limitations
-
-- Rooms and anonymous session identities are ephemeral and expire after 12 hours of inactivity.
-- Joining an in-progress game and spectator mode are intentionally unsupported.
-- If an active participant permanently leaves during a submission or voting phase, the game waits for that participant to reconnect; there is no host removal/skip control in MVP.
-- Cross-room create/join rate limiting depends on the production Cloudflare zone policy and is not encoded in this repository.
-- Prompt and word decks are built into deployments; there is no administration UI or custom content pack support.
-
-## Documentation
-
-Read in this order:
-
-1. `docs/MASTER_BUILD_SPEC.md`
-2. `docs/REQUIREMENTS.md`
-3. `docs/ARCHITECTURE.md`
-4. `docs/GAME_SPEC_WHO_SAID_THAT.md`
-5. `docs/GAME_SPEC_IMPOSTOR.md`
-6. `docs/PROTOCOL_AND_STATE.md`
-7. `docs/SECURITY_TESTING_OPERATIONS.md`
-8. `codex-prompts/01-bootstrap-and-platform.md`
-9. `codex-prompts/02-build-games.md`
-10. `codex-prompts/03-hardening-and-deploy.md`
-
-## Repository operating rule
-
-The documentation in this repository is authoritative. Do not redesign the system while implementing it. If a requirement is ambiguous, choose the smallest implementation consistent with the documented architecture and record the assumption in the PR description.
+- **Deployment authentication** — During authorized deployment, confirm the selected account and Wrangler login, or verify both CI secrets in the production environment.
+- **Reconnecting locally** — Check ports 8787 and 5173, proxy/WebSocket support and the active checkout. A temporary network failure leaves the saved seat available for retry.
+- **Returning to a room** — Reload or open the home page to validate the saved seat. A terminal failure returns to the join form with the code filled in.
+- **Inactive** — Ordinary clients pause after 15 minutes without meaningful activity. Use Reconnect. Leaving explicitly clears local credentials. Clearing browser storage loses the seat token. Rejoin with a new unique name if admission is open.
+- **Host disconnected** — Ordinary rooms allow a 60-second return window before promoting an eligible connected player. Rooms expire after 12 hours of inactivity.
+- **Unexpected local state** — Check the project and Wrangler process. Preserve `.wrangler/state` unless intentionally resetting that local database with Wrangler stopped.
+- **Browser unavailable** — Install the Playwright browsers listed under Validation. Use the [evidence limits](docs/STATUS.md#known-issues-and-risks) when interpreting device coverage.

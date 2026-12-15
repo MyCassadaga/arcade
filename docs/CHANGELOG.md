@@ -1,0 +1,30 @@
+# Changelog
+
+**Team Arcade · Last updated 2026-12-15 · Pacific time**
+
+This is a curated history of significant changes. Dates refer to the events described. Drafts and local trials are identified separately from merges. See [status](STATUS.md) for exact release evidence and [decisions](DECISIONS.md) for rationale. Use [Git history](https://github.com/MyCassadaga/arcade/commits/main/) for individual revisions.
+
+## Unreleased documentation · 2026-12-15
+
+- Consolidated the original Project Knowledge Base v1.0.0 into the v1.1.0 framework. Reconciled [v1.2.0](PROJECT_KNOWLEDGE_BASE.md#knowledge-base-revisions) with main and preserved the approved Penguin Panic package in [#57](https://github.com/MyCassadaga/arcade/issues/57). These version numbers apply only to the knowledge base.
+- Added permanent maintenance instructions to [AGENTS.md](../AGENTS.md) outside managed sections. Clarified that the installed workflow retains authority over execution and release. Updated [README](../README.md) setup, navigation, deployment and troubleshooting.
+- Preserved FR-001–015 and NFR-001–010 in [requirements](REQUIREMENTS.md). Added acceptance checks and game-specific amendments. Reconciled [architecture](ARCHITECTURE.md) with the actual storage, interfaces and recovery paths.
+- Added this history, the decision record and status with discrepancies, release references, branch differences and evidence limits. No application, test, schema, configuration, workflow installation or release change.
+
+## Project milestones
+
+| Date | Decision or change | Record |
+|---|---|---|
+| 2026-08-21 | Initial browser arcade, account-free rooms, Who Said That? and Impostor. Git/Cloudflare chosen from the outset. | [8755842](https://github.com/MyCassadaga/arcade/commit/8755842724c2ff2d702016429762b6955228f28d) |
+| 2026-08-24 | System Crawl progressed from engine to multiplayer, interface, content and turn-status fixes. The later hide decision controls visibility. | [#8](https://github.com/MyCassadaga/arcade/pull/8), [#9](https://github.com/MyCassadaga/arcade/pull/9), [#10](https://github.com/MyCassadaga/arcade/pull/10), [#11](https://github.com/MyCassadaga/arcade/pull/11), [#12](https://github.com/MyCassadaga/arcade/pull/12), [#13](https://github.com/MyCassadaga/arcade/pull/13) |
+| 2026-09-06 | Installed portable workflow, hid System Crawl, formalized coupled release and shipped Categories with shared adapters. | [#15](https://github.com/MyCassadaga/arcade/pull/15), [#16](https://github.com/MyCassadaga/arcade/pull/16), [#17](https://github.com/MyCassadaga/arcade/pull/17), [#18](https://github.com/MyCassadaga/arcade/pull/18) |
+| 2026-09-09 | AFTERPRINT, direct solo launch and Shirt Fight merged. Expanded bank split into #24. Private R2 provisioned for #22. | [#20](https://github.com/MyCassadaga/arcade/pull/20), [#23](https://github.com/MyCassadaga/arcade/pull/23), [#25](https://github.com/MyCassadaga/arcade/pull/25) |
+| 2026-09-10–16 | Drawing export/recovery and idle connections fixed. The earlier partial #26 deployment note is resolved by a successful check on merge `855c37c`. The owner reported a new obstruction on Sep 12 and identified iPhone 15 Pro Safari on Sep 16, when #30 was filed. | [#27](https://github.com/MyCassadaga/arcade/pull/27), [Cloudflare result](https://github.com/MyCassadaga/arcade/runs/103000257803), [#29](https://github.com/MyCassadaga/arcade/pull/29), [#30](https://github.com/MyCassadaga/arcade/issues/30) |
+| 2026-09-28–29 | Star Garden v1 shipped. Solo Practice feedback led to artwork, picker, phone layout and flow previews with rules held fixed. | [#32](https://github.com/MyCassadaga/arcade/pull/32), [#34](https://github.com/MyCassadaga/arcade/pull/34), [#36](https://github.com/MyCassadaga/arcade/pull/36) |
+| 2026-10-17–20 | Ghost Circuit 0.2.0 approved one proof, 0.2.1 restored concept fidelity. Visual standard extended to Arcade. Workflow v3.3 and combined Star Garden readiness/M0 delivery merged. Closed [#40](https://github.com/MyCassadaga/arcade/pull/40) and [#42](https://github.com/MyCassadaga/arcade/pull/42) were delivered through #44. | [#38](https://github.com/MyCassadaga/arcade/pull/38), [#39](https://github.com/MyCassadaga/arcade/issues/39), [#41](https://github.com/MyCassadaga/arcade/issues/41), [#43](https://github.com/MyCassadaga/arcade/issues/43), [#44](https://github.com/MyCassadaga/arcade/pull/44) |
+| 2026-11-08 | Ghost Circuit 0.3.0 replaced the proposed six boards with 40 curated contracts and fixed the overflowing phone mission panel. | [#45](https://github.com/MyCassadaga/arcade/issues/45), [#46](https://github.com/MyCassadaga/arcade/pull/46) |
+| 2026-11-18 | Two Truths accepted variable responses, then variable attendance, skipping absences and equalizing maximum scores via −1. | [#47](https://github.com/MyCassadaga/arcade/issues/47), [#48](https://github.com/MyCassadaga/arcade/pull/48), [#49](https://github.com/MyCassadaga/arcade/pull/49) |
+| 2026-12-02–03 | Owner judged the penalty counterproductive. Zero-start draft reviewed. Dino Odyssey and Reindeer Dash reached separate local playtests. All three remained unmerged. | [#50](https://github.com/MyCassadaga/arcade/pull/50), [#52](https://github.com/MyCassadaga/arcade/pull/52), [#53](https://github.com/MyCassadaga/arcade/pull/53) |
+| 2026-12-06 | On main, workflow v3.6 replaced v3.3. Its resolver is now historical. | [#54](https://github.com/MyCassadaga/arcade/pull/54) |
+| 2026-12-14 | Penguin Panic 0.1.0 approved, implemented, rehearsed and released. Workflow v4.0 then switched to chat inheritance and one reviewer role across risk levels. Release authority and game fidelity rules were preserved. | [#55](https://github.com/MyCassadaga/arcade/pull/55), [#56](https://github.com/MyCassadaga/arcade/pull/56) |
+| 2026-12-15 | Source baseline for the first knowledge snapshot, reconciled against the local prototype. The linked revision predates the documentation edits. | [7a7ea89](https://github.com/MyCassadaga/arcade/commit/7a7ea89d3d050aa01ac0f6e6a2577f5c043f4c33) |

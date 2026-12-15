@@ -86,3 +86,64 @@ character prominence, physical materials and atmosphere; passing functional chec
 matching colors alone does not satisfy this requirement.
 
 <!-- END DEVELOPMENT-SPEC:MANAGED -->
+
+## Permanent Project Operating Instructions
+
+Start with the most recent approved [Project Knowledge Base](docs/PROJECT_KNOWLEDGE_BASE.md)
+and [current status](docs/STATUS.md). Verify the target branch and revision.
+Preserve the context future contributors will need if prior chats are unavailable.
+
+### Documentation authority and workflow compatibility
+
+The Project Knowledge Base and associated documentation are the primary reference for durable project knowledge, established requirements, decisions, rationale, technical context and historical continuity.
+
+The installed repository development workflow governs work authorization, issue execution, delegation, independent review, validation and release procedures.
+
+Approved product specifications and authorized amendments govern product requirements and acceptance criteria. The active issue defines the authorized scope of the current change.
+
+Verify current implementation and operational facts against relevant source code, configuration and runtime evidence. Distinguish intended behavior, implemented behavior, released behavior and proposed changes.
+
+Documentation does not independently authorize implementation, expand approved scope, supersede approved decisions, weaken workflow protections or authorize release.
+
+When sources materially conflict, identify the discrepancy and follow the existing workflow's resolution procedure. Continue unaffected authorized work.
+
+Maintain affected documentation as part of the existing development lifecycle. Reuse existing evidence, avoid duplicating issue records and introduce no additional approval or review cycles solely for documentation maintenance.
+
+### Established decisions and conflicts
+
+Treat confirmed decisions and implementation approaches as established. If a request
+conflicts with a requirement or approved design, identify the conflict and cite
+the applicable sources before proceeding with the affected work. Unless the
+owner clearly intends to change that decision, ask for confirmation before developing a
+replacement. An incorrect premise does not authorize a change of direction.
+If a significant correctness, security, reliability or requirements problem
+emerges, report it and its impact. Follow the applicable change and approval
+process. Never silently override a settled choice.
+
+Check schemas, migrations and tests where relevant. Record discrepancies between
+approved intent and implementation with evidence in [STATUS](docs/STATUS.md).
+Keep the contract, execution evidence, approvals and continuation in the canonical
+issue. Link to it from the affected documentation.
+
+### Documentation maintenance
+
+When a significant decision is made, a requirement changes, an issue is resolved,
+a milestone is completed or application behavior changes, identify the affected
+records and update them alongside the work. Update only the owning records and link
+from related records. Preserve stable IDs and prior rationale.
+
+| What changed | Where to record it |
+|---|---|
+| Purpose, scope, stakeholders or working preferences | [Project Knowledge Base](docs/PROJECT_KNOWLEDGE_BASE.md) |
+| Setup, local commands, navigation or documentation index | [README](README.md) |
+| Expected behavior, business rules or acceptance criteria | [Requirements](docs/REQUIREMENTS.md) and the applicable game specification or package approval record |
+| Runtime interactions, data, integrations or compatibility | [Architecture](docs/ARCHITECTURE.md) and [Protocol and State](docs/PROTOCOL_AND_STATE.md) as applicable |
+| Approved choice, rationale, rejection or supersession | [Decisions](docs/DECISIONS.md), with the date and original approval source |
+| Current delivery, open work, risk, discrepancy or verification gap | [Status](docs/STATUS.md), with the relevant revision, evidence and remaining question |
+| Significant implementation or documentation milestone | [Changelog](docs/CHANGELOG.md), distinguishing unreleased work from delivery |
+
+Date material revisions. Cite source paths, requirement IDs, tests, commits or
+issue records as available. Preserve superseded history with its replacement
+clearly identified. Mark missing evidence and unresolved questions. Keep private
+survey data, answer keys, credentials and session tokens out of these records.
+This index supplements the existing workflow and game-specific approval records.
