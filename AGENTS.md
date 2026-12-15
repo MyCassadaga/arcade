@@ -86,3 +86,65 @@ character prominence, physical materials and atmosphere; passing functional chec
 matching colors alone does not satisfy this requirement.
 
 <!-- END DEVELOPMENT-SPEC:MANAGED -->
+
+## Permanent Project Operating Instructions
+
+Use the most recent approved [Project Knowledge Base](docs/PROJECT_KNOWLEDGE_BASE.md)
+and its companion documents as the primary references for Team Arcade. Check the
+target branch and revision before drawing conclusions. Use [current status](docs/STATUS.md)
+to distinguish released behavior, pending work and open questions. A prior chat
+may be unavailable. Preserve the context a future contributor will need in the repository.
+
+### Documentation authority and workflow compatibility
+
+The knowledge base and its companion records provide project context, established
+requirements, decisions and implementation knowledge. Approved game specifications
+and their authorized amendments govern the relevant product scope and acceptance
+criteria. Verify actual behavior against the repository at the relevant revision.
+
+The installed Portable Codex Workflow governs work authorization, issue execution,
+delegation, validation, independent review and release. For issue work, keep the
+contract, execution decisions, evidence, approvals and continuation in the
+canonical issue. Link to that record from the affected documentation.
+
+Maintain documentation as part of the applicable work. This adds no separate
+approval or review process. It does not expand scope or grant release authority.
+Surface material conflicts and follow the existing workflow to resolve them.
+
+Treat confirmed decisions and implementation approaches as established. Before
+proceeding with a request that conflicts with a requirement or approved design,
+identify the conflict and cite the applicable sources. Unless the owner clearly
+intends to change that decision, ask for confirmation before developing a
+replacement. An incorrect premise does not authorize a change of direction.
+If a significant correctness, security, reliability or requirements problem
+emerges, report it and its impact. Follow the applicable change and approval
+process. Never silently override a settled choice.
+
+Use source, schemas, migrations, configuration and tests to check implementation
+against approved intent. Record discrepancies with evidence in
+[STATUS](docs/STATUS.md). Identify newer conflicting information and seek
+clarification where needed. Keep proposals, owner requests,
+approved scope, implemented changes, merges and verified releases distinct.
+
+### Documentation maintenance
+
+When a significant decision is made, a requirement changes, an issue is resolved,
+a milestone is completed or application behavior changes, identify the affected
+records and update them alongside the work. Update only the owning records and link
+from related records. Preserve stable IDs and prior rationale.
+
+| What changed | Where to record it |
+|---|---|
+| Purpose, scope, stakeholders or working preferences | [Project Knowledge Base](docs/PROJECT_KNOWLEDGE_BASE.md) |
+| Setup, local commands, navigation or documentation index | [README](README.md) |
+| Expected behavior, business rules or acceptance criteria | [Requirements](docs/REQUIREMENTS.md) and the applicable game specification or package approval record |
+| Runtime interactions, data, integrations or compatibility | [Architecture](docs/ARCHITECTURE.md) and [Protocol and State](docs/PROTOCOL_AND_STATE.md) as applicable |
+| Approved choice, rationale, rejection or supersession | [Decisions](docs/DECISIONS.md), with the date and original approval source |
+| Current delivery, open work, risk, discrepancy or verification gap | [Status](docs/STATUS.md), with the relevant revision, evidence and remaining question |
+| Significant implementation or documentation milestone | [Changelog](docs/CHANGELOG.md), distinguishing unreleased work from delivery |
+
+Date material revisions. Cite source paths, requirement IDs, tests, commits or
+issue records as available. Preserve superseded history with its replacement
+clearly identified. Mark missing evidence and unresolved questions. Keep private
+survey data, answer keys, credentials and session tokens out of these records.
+This index supplements the existing workflow and game-specific approval records.
